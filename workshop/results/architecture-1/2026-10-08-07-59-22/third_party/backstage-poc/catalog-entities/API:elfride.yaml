@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: elfride
+  description: External Live Fraud Identification — third-party fraud screening API
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/elfride/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/elfride
+    backstage.io/techdocs-ref: dir:./docs/elfride
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/elfride
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: openapi
+  lifecycle: production
+  owner: platform-team
+  system: ecommerce-platform
+  definition: |
+    openapi: 3.0.0
+    info:
+      title: ELFRIDE (External Live Fraud Identification) API
+      version: 1.0.0
+    paths:
+      /fraud-checks:
+        post:
+          summary: Score a cart/checkout for fraud risk

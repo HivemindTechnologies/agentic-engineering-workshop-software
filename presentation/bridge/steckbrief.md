@@ -6,8 +6,6 @@
 <!-- backing-lesson: {{LESSON}} -->
 <!-- steckbrief:generated -->
 
-{{MEASURES}}
-
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`
      unless you pass `--overwrite`. Keep slide separators (`----` / `---`)

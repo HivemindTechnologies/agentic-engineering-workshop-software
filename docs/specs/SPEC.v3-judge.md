@@ -8,10 +8,10 @@ Judging compares result trees. Headings are the structure a spec claims to have,
 
 **Acceptance Criteria:**
 
-- [x] `just judge <lesson>` fails before Claude starts when `workshop/results/<lesson>/JUDGE.md` is missing.
-- [x] The prompt given to the judge contains, per tree, the heading lines of each `*.md` file and then the full spec text. A tree with no markdown file is given as `spec: absent` plus the final reply from `session.jsonl`.
-- [x] The judge is `claude -p` with `--tools ""`. nono's working directory is `workshop/`, `.claude-home` at the harness root is an extra allow, and `develop/` is not in that grant.
-- [x] The answer is appended to `workshop/results/<lesson>/judgements/<stamp>.md`. The recipe prints `PASS judge <lesson>` only when the answer contains a line `verdict: pass`. `verdict: fail`, or no such line, prints `FAIL judge <lesson>` and exits non-zero.
+- [x] sad-judge-lesson-fails-claude-starts-workshop: `just judge <lesson>` fails before Claude starts when `workshop/results/<lesson>/JUDGE.md` is missing.
+- [x] sad-prompt-given-judge-contains-per-tree: The prompt given to the judge contains, per tree, the heading lines of each `*.md` file and then the full spec text. A tree with no markdown file is given as `spec: absent` plus the final reply from `session.jsonl`.
+- [x] happy-judge-claude-tools-nono-working-directory: The judge is `claude -p` with `--tools ""`. nono's working directory is `workshop/`, `.claude-home` at the harness root is an extra allow, and `develop/` is not in that grant.
+- [x] sad-answer-appended-workshop-results-lesson-judgements: The answer is appended to `workshop/results/<lesson>/judgements/<stamp>.md`. The recipe prints `PASS judge <lesson>` only when the answer contains a line `verdict: pass`. `verdict: fail`, or no such line, prints `FAIL judge <lesson>` and exits non-zero.
 
 ## M2: A cutoff drops older trees (Status: ✅ DONE)
 
@@ -19,9 +19,9 @@ Older trees stay on disk. A cutoff file selects which stamps are judged.
 
 **Acceptance Criteria:**
 
-- [x] When `workshop/results/<lesson>/cutoff` contains a stamp, `just judge <lesson>` with no stamp arguments skips every stamp directory whose name is strictly earlier, prints `cutoff:` and `skipped:`, and judges only the rest.
-- [x] Fewer than two stamps at or after the cutoff fails before Claude starts, with `expected: at least 2 trees` and `received:` equal to the count that remains.
-- [x] A stamp argument names a tree. A named stamp from before the cutoff is skipped. `just validate` writes the cutoff once, at the moment that command starts, into each lesson it runs, then simulates and judges only trees from that moment on.
+- [x] happy-workshop-results-lesson-cutoff-contains-stamp: When `workshop/results/<lesson>/cutoff` contains a stamp, `just judge <lesson>` with no stamp arguments skips every stamp directory whose name is strictly earlier, prints `cutoff:` and `skipped:`, and judges only the rest.
+- [x] sad-fewer-two-stamps-cutoff-fails-claude: Fewer than two stamps at or after the cutoff fails before Claude starts, with `expected: at least 2 trees` and `received:` equal to the count that remains.
+- [x] happy-stamp-argument-names-tree-named-stamp: A stamp argument names a tree. A named stamp from before the cutoff is skipped. `just validate` writes the cutoff once, at the moment that command starts, into each lesson it runs, then simulates and judges only trees from that moment on.
 
 ## M3: One line per lesson (Status: PENDING)
 
@@ -29,10 +29,10 @@ Older trees stay on disk. A cutoff file selects which stamps are judged.
 
 **Acceptance Criteria:**
 
-- [ ] The command prints one line per lesson, in journey order: `refine-1`, `refine-1a`, `refine-2`, `refine-3`, `refine-4`, `refine-5`, `refine-6`, `implement-1`.
-- [ ] A lesson with no stamp at or after its cutoff prints `not run`. A lesson whose in-range tree is missing `docs/specs/SPEC.v1-todo-list-cli-mvp.md`, for refine-1, refine-1a, refine-2, or refine-4, prints `FAIL simulate`. Fewer than two complete in-range trees prints `FAIL judge`. The newest in-range judgement of `verdict: pass` prints `PASS`. A complete pair with no in-range verdict prints `not judged`.
-- [ ] The recipe exits non-zero when any line is `FAIL simulate` or `FAIL judge`. `not run` and `not judged` do not by themselves fail it.
-- [ ] `just validate` prints this same summary on the way out, including when a simulate or a judge has already failed.
+- [ ] happy-command-prints-one-line-per-lesson: The command prints one line per lesson, in journey order: `refine-1`, `refine-1a`, `refine-2`, `refine-3`, `refine-4`, `refine-5`, `refine-6`, `implement-1`.
+- [ ] sad-lesson-stamp-cutoff-prints-run-lesson: A lesson with no stamp at or after its cutoff prints `not run`. A lesson whose in-range tree is missing `docs/specs/SPEC.v1-todo-list-cli-mvp.md`, for refine-1, refine-1a, refine-2, or refine-4, prints `FAIL simulate`. Fewer than two complete in-range trees prints `FAIL judge`. The newest in-range judgement of `verdict: pass` prints `PASS`. A complete pair with no in-range verdict prints `not judged`.
+- [ ] sad-recipe-exits-non-zero-line-fail: The recipe exits non-zero when any line is `FAIL simulate` or `FAIL judge`. `not run` and `not judged` do not by themselves fail it.
+- [ ] sad-validate-prints-summary-way-including-simulate: `just validate` prints this same summary on the way out, including when a simulate or a judge has already failed.
 
 ## M4: The judge is given what the participant was given (Status: ✅ DONE)
 
@@ -40,13 +40,13 @@ A claim such as "aligned with the ways of working" compares the spec with a file
 
 **Acceptance Criteria:**
 
-- [x] The prompt given to the judge gains a section `# Given to the participant` after `# Material`. It holds every file under `workshop/material/00-base/` and every file under `workshop/material/<delta>/` for each delta `just prepare <lesson>` applies through that lesson, in prepare order. Each file is written as `## <path relative to develop/>` followed by its full text in a fence. A later delta that ships the same path replaces the earlier text, so `CLAUDE.md` for `refine-5` is the `refine-5` copy.
-- [x] `just judge refine-4` therefore gives the judge `justfile`, `CLAUDE.md`, `.claude/commands/refine.md`, and `docs/rules/WOW.md`. `just judge refine-1` gives it the base files only. `just judge refine-5` gives it the `refine-5` `CLAUDE.md`.
-- [x] The judgement file under `judgements/` records the relative paths that were given, one per line under `given:`, and not their text.
-- [x] The judge is still `claude -p` with `--tools ""`. nono's working directory is still `workshop/`. `develop/` is still not in that grant. The material text reaches the judge only through the prompt.
-- [x] `workshop/results/refine-4/JUDGE.md` claim 3 reads the spec against the given `docs/rules/WOW.md`. It passes when each tree either states the rules for expected failure, a pure core, and the stack, or cites `docs/rules/WOW.md` as binding, and nothing in the tree contradicts that file. A tree that specifies mutable state, or exceptions as the way to report an expected failure, fails it. A tree that neither states nor cites fails it.
-- [x] The `refine-4` fenced prompt in `workshop/JOURNEY.md` no longer repeats the ways of working. Its settled list is the same four bullets as `refine-3` and `refine-5`. The line that begins `Expected failure is Option or Either` is removed.
-- [x] A fixture judge prompt built from a fake material tree with two deltas shows the base file, the later copy of a path both deltas ship, and no file from a delta after the named lesson. That test does not start Claude.
+- [x] happy-prompt-given-judge-gains-section-given: The prompt given to the judge gains a section `# Given to the participant` after `# Material`. It holds every file under `workshop/material/00-base/` and every file under `workshop/material/<delta>/` for each delta `just prepare <lesson>` applies through that lesson, in prepare order. Each file is written as `## <path relative to develop/>` followed by its full text in a fence. A later delta that ships the same path replaces the earlier text, so `CLAUDE.md` for `refine-5` is the `refine-5` copy.
+- [x] happy-judge-refine-therefore-gives-judge-justfile: `just judge refine-4` therefore gives the judge `justfile`, `CLAUDE.md`, `.claude/commands/refine.md`, and `docs/rules/WOW.md`. `just judge refine-1` gives it the base files only. `just judge refine-5` gives it the `refine-5` `CLAUDE.md`.
+- [x] happy-judgement-file-judgements-records-relative-paths: The judgement file under `judgements/` records the relative paths that were given, one per line under `given:`, and not their text.
+- [x] happy-judge-still-claude-tools-nono-working: The judge is still `claude -p` with `--tools ""`. nono's working directory is still `workshop/`. `develop/` is still not in that grant. The material text reaches the judge only through the prompt.
+- [x] sad-workshop-results-refine-judge-md-claim: `workshop/results/refine-4/JUDGE.md` claim 3 reads the spec against the given `docs/rules/WOW.md`. It passes when each tree either states the rules for expected failure, a pure core, and the stack, or cites `docs/rules/WOW.md` as binding, and nothing in the tree contradicts that file. A tree that specifies mutable state, or exceptions as the way to report an expected failure, fails it. A tree that neither states nor cites fails it.
+- [x] sad-refine-fenced-prompt-workshop-journey-md: The `refine-4` fenced prompt in `workshop/JOURNEY.md` no longer repeats the ways of working. Its settled list is the same four bullets as `refine-3` and `refine-5`. The line that begins `Expected failure is Option or Either` is removed.
+- [x] sad-fixture-judge-prompt-built-fake-material: A fixture judge prompt built from a fake material tree with two deltas shows the base file, the later copy of a path both deltas ship, and no file from a delta after the named lesson. That test does not start Claude.
 
 **Implementation Details:**
 

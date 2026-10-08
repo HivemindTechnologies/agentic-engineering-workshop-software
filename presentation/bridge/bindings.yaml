@@ -72,3 +72,7 @@
   lesson: quality-gates-4
   name: Quality Gates
   lead: Quiet the app under a redundancy gate.
+- exercise: lesson-architecture1
+  lesson: architecture-1
+  name: Architecture
+  lead: After Architecture theory — ELFRIDE catalog edit (no Backstage boot).

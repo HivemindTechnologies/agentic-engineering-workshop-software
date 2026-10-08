@@ -14,10 +14,10 @@ One tracked hook script is the only pre-commit check. Installing it points this 
 
 **Acceptance Criteria:**
 
-- [x] `hooks/pre-commit` is a tracked executable. Its first check runs `just test` from the repository root and exits with that command's status.
-- [x] `just install-hooks` sets this clone's `core.hooksPath` to `hooks` and changes no other git config. A second run leaves the same path.
-- [x] In a temporary git repository whose hook is this script, a commit is rejected when `just test` exits non-zero, and a commit is created when `just test` exits 0. The test supplies the `just` command. It does not run the real suite, start Claude, or run sbt.
-- [x] The hook does not start Claude and does not run a command inside `develop/`.
+- [x] happy-hooks-pre-commit-tracked-executable-first: `hooks/pre-commit` is a tracked executable. Its first check runs `just test` from the repository root and exits with that command's status.
+- [x] happy-install-hooks-sets-clone-core-hookspath: `just install-hooks` sets this clone's `core.hooksPath` to `hooks` and changes no other git config. A second run leaves the same path.
+- [x] sad-temporary-git-repository-whose-hook-script: In a temporary git repository whose hook is this script, a commit is rejected when `just test` exits non-zero, and a commit is created when `just test` exits 0. The test supplies the `just` command. It does not run the real suite, start Claude, or run sbt.
+- [x] sad-hook-start-claude-run-command-inside: The hook does not start Claude and does not run a command inside `develop/`.
 
 **Implementation Details:**
 
@@ -29,11 +29,11 @@ After the unit tests pass, the same hook checks the specs with the one checker f
 
 **Acceptance Criteria:**
 
-- [x] When `just test` exits 0, `hooks/pre-commit` runs `scripts/spec-check` once per file `docs/specs/SPEC.*.md`, from the repository root, and exits 0 only when every file exits 0.
-- [x] When `just test` exits non-zero, the hook exits with that status and does not run `scripts/spec-check`.
-- [x] When `scripts/spec-check` fails, the hook exits non-zero and the checker's `path:line` line is visible. The hook does not print a second diagnosis.
-- [x] `scripts/spec-check docs/specs/SPEC.v8-quality-gates.md` exits 0.
-- [x] The test uses a fixture spec and a stand-in for `just test`. It does not start Claude.
+- [x] happy-test-exits-hooks-pre-commit-runs: When `just test` exits 0, `hooks/pre-commit` runs `scripts/spec-check` once per file `docs/specs/SPEC.*.md`, from the repository root, and exits 0 only when every file exits 0.
+- [x] sad-test-exits-non-zero-hook-exits: When `just test` exits non-zero, the hook exits with that status and does not run `scripts/spec-check`.
+- [x] sad-scripts-spec-check-fails-hook-exits: When `scripts/spec-check` fails, the hook exits non-zero and the checker's `path:line` line is visible. The hook does not print a second diagnosis.
+- [x] happy-scripts-spec-check-docs-specs-spec: `scripts/spec-check docs/specs/SPEC.v8-quality-gates.md` exits 0.
+- [x] sad-test-uses-fixture-spec-stand-test: The test uses a fixture spec and a stand-in for `just test`. It does not start Claude.
 
 **Implementation Details:**
 
@@ -45,12 +45,12 @@ After the specs pass, the same hook reads the recorded judgements. Smooth has th
 
 **Acceptance Criteria:**
 
-- [x] When `just test` and every `scripts/spec-check` exit 0, `hooks/pre-commit` checks each lesson in journey order and exits 0 only when every lesson that has a `JUDGE.md` is smooth.
-- [x] A lesson with no `JUDGE.md` does not fail the hook. The hook prints `<lesson> not yet judged` for it and continues.
-- [x] The first lesson that has a `JUDGE.md` and whose newest in-range verdict is not `pass` makes the hook exit non-zero. The hook names that lesson and does not check the lessons after it.
-- [x] The check does not edit `workshop/JOURNEY.md`, does not prepare `develop/`, and does not start Claude. It does not call `just instruct`.
-- [x] When `just test` or `scripts/spec-check` exits non-zero, the hook exits with that status and does not read a judgement.
-- [x] The test builds the result trees in a temporary directory. It does not start Claude.
+- [x] happy-test-scripts-spec-check-exit-hooks: When `just test` and every `scripts/spec-check` exit 0, `hooks/pre-commit` checks each lesson in journey order and exits 0 only when every lesson that has a `JUDGE.md` is smooth.
+- [x] sad-lesson-judge-md-fail-hook-hook: A lesson with no `JUDGE.md` does not fail the hook. The hook prints `<lesson> not yet judged` for it and continues.
+- [x] sad-first-lesson-judge-md-whose-newest: The first lesson that has a `JUDGE.md` and whose newest in-range verdict is not `pass` makes the hook exit non-zero. The hook names that lesson and does not check the lessons after it.
+- [x] sad-check-edit-workshop-journey-md-prepare: The check does not edit `workshop/JOURNEY.md`, does not prepare `develop/`, and does not start Claude. It does not call `just instruct`.
+- [x] sad-test-scripts-spec-check-exits-non: When `just test` or `scripts/spec-check` exits non-zero, the hook exits with that status and does not read a judgement.
+- [x] sad-test-builds-result-trees-temporary-directory: The test builds the result trees in a temporary directory. It does not start Claude.
 
 **Implementation Details:**
 
@@ -62,11 +62,11 @@ After the specs pass, the same hook reads the recorded judgements. Smooth has th
 
 **Acceptance Criteria:**
 
-- [x] `just status` writes `workshop/results/status.yaml` and prints nothing. It does not prepare `develop/`, does not edit `workshop/JOURNEY.md`, and does not start Claude. A second run on the same trees writes the same bytes.
-- [x] `just validate` writes that same file after the lessons it was asked to visit. The file still lists every lesson in journey order, including a lesson that this validate did not visit.
-- [x] The document has `baseline_wall_seconds` and a `lessons` list. Each lesson entry has `lesson`, `status`, `stamp`, `verdict`, `interactions`, `length`, `wall_seconds`, and `capped`, in that order. `status` is `PASS`, `FAIL simulate`, `FAIL judge`, or `not run`. `verdict` is `pass`, `fail`, or null. `capped` is `true` or `false`.
-- [x] A lesson with no in-range tree has `status: not run`, and `stamp`, `verdict`, `interactions`, `length`, and `wall_seconds` are null. `baseline_wall_seconds` is the sum of the non-null `wall_seconds` values. A missing wall record is null, not 0.
-- [x] The test builds the result trees in a temporary directory and compares the written file to a known document. It does not start Claude.
+- [x] sad-status-writes-workshop-results-status-yaml: `just status` writes `workshop/results/status.yaml` and prints nothing. It does not prepare `develop/`, does not edit `workshop/JOURNEY.md`, and does not start Claude. A second run on the same trees writes the same bytes.
+- [x] happy-validate-writes-file-lessons-asked-visit: `just validate` writes that same file after the lessons it was asked to visit. The file still lists every lesson in journey order, including a lesson that this validate did not visit.
+- [x] sad-document-baseline-wall-seconds-lessons-list: The document has `baseline_wall_seconds` and a `lessons` list. Each lesson entry has `lesson`, `status`, `stamp`, `verdict`, `interactions`, `length`, `wall_seconds`, and `capped`, in that order. `status` is `PASS`, `FAIL simulate`, `FAIL judge`, or `not run`. `verdict` is `pass`, `fail`, or null. `capped` is `true` or `false`.
+- [x] sad-lesson-range-tree-status-run-stamp: A lesson with no in-range tree has `status: not run`, and `stamp`, `verdict`, `interactions`, `length`, and `wall_seconds` are null. `baseline_wall_seconds` is the sum of the non-null `wall_seconds` values. A missing wall record is null, not 0.
+- [x] sad-test-builds-result-trees-temporary-directory: The test builds the result trees in a temporary directory and compares the written file to a known document. It does not start Claude.
 
 **Implementation Details:**
 

@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Propose / check AC↔test associations (outer.v26.M8).
+
+Commands:
+  scripts/ac-associate propose [SPEC|vN|…]   soft gaps + heuristic test candidates
+  scripts/ac-associate check [SPEC|vN|…]     exit 1 if finished ACs still lack hits
+
+Default scope when omitted: all outer docs/specs/SPEC.v*.md.
+Does not edit files, commit, or mark milestones DONE.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+import importlib.util
+from importlib.machinery import SourceFileLoader
+
+_SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(_SCRIPTS))
+import ac_identity  # noqa: E402
+
+
+def _load_ac_bridge():
+    path = _SCRIPTS / "ac-bridge"
+    loader = SourceFileLoader("ac_bridge", str(path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    if spec is None:
+        raise SystemExit(f"cannot load {path}")
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+ac_bridge = _load_ac_bridge()
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC_DIR = ROOT / "docs" / "specs"
+STOP = frozenset(
+    """
+    the a an and or of to for in on with that this is are be as by from at it its
+    just when every each all any not no nor if then than so such via into onto
+    under over after before while during without within between against about
+    also only same other into over out up down off own both few more most
+    some such than too very can will may must should could would does did done
+    has have had been being was were am
+    """.split()
+)
+
+
+def resolve_scope(tokens: list[str]) -> list[Path]:
+    if not tokens:
+        return ac_bridge.default_specs()
+    out: list[Path] = []
+    for token in tokens:
+        if re.fullmatch(r"v?\d+", token):
+            ver = token.removeprefix("v")
+            matches = sorted(SPEC_DIR.glob(f"SPEC.v{ver}-*.md"))
+            if not matches:
+                raise SystemExit(f"no SPEC.v{ver}-*.md under docs/specs/")
+            out.append(matches[0])
+            continue
+        path = Path(token)
+        if not path.is_file():
+            path = ROOT / token
+        if not path.is_file():
+            raise SystemExit(f"not a file: {token}")
+        out.append(path.resolve())
+    return out
+
+
+def keywords(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return [w for w in words if w not in STOP and len(w) > 2]
+
+
+def score_file(path: Path, keys: list[str]) -> int:
+    try:
+        blob = path.read_text(encoding="utf-8").lower()
+    except OSError:
+        return 0
+    return sum(1 for k in keys if k in blob)
+
+
+def candidates_for(criterion: ac_identity.AcceptanceCriterion, limit: int = 5) -> list[tuple[int, Path]]:
+    keys = keywords(criterion.text)
+    if not keys:
+        return []
+    scored: list[tuple[int, Path]] = []
+    for path in ac_bridge.iter_test_files(list(ac_bridge.DEFAULT_TEST_ROOTS)):
+        if path.suffix not in {".py", ".scala"}:
+            continue
+        score = score_file(path, keys)
+        if score:
+            scored.append((score, path))
+    scored.sort(key=lambda item: (-item[0], str(item[1])))
+    return scored[:limit]
+
+
+def test_corpus() -> str:
+    blobs: list[str] = []
+    for path in ac_bridge.iter_test_files(list(ac_bridge.DEFAULT_TEST_ROOTS)):
+        try:
+            blobs.append(path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+    return "\n".join(blobs)
+
+
+def gap_rows(
+    specs: list[Path],
+) -> list[
+    tuple[Path, ac_identity.MilestoneBlock, ac_identity.AcceptanceCriterion, str]
+]:
+    corpus = test_corpus()
+    rows = []
+    for path in specs:
+        version = ac_identity.version_from_spec_path(path)
+        if version is None:
+            continue
+        for milestone in ac_identity.parse_milestones(path.read_text(encoding="utf-8")):
+            if milestone.status not in ac_identity.FINISHED_STATUSES:
+                continue
+            for criterion in milestone.criteria:
+                forms = ac_identity.fq_forms_for(
+                    version, milestone.milestone_id, criterion
+                )
+                if any(form in corpus for form in forms):
+                    continue
+                label = forms[2] if criterion.slug and len(forms) > 2 else forms[0]
+                rows.append((path, milestone, criterion, label))
+    return rows
+
+
+def cmd_propose(specs: list[Path]) -> int:
+    rows = gap_rows(specs)
+    if not rows:
+        print("ac-associate: scope clean (no finished-AC gaps)")
+        return 0
+    print(f"ac-associate: {len(rows)} gap(s) — proposals (confirm before editing)")
+    print("ac-associate: does not auto-commit; does not mark milestones DONE")
+    for path, milestone, criterion, label in rows:
+        rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        print(f"\nGAP {rel}:{milestone.heading_line} {label}")
+        print(f"  AC text: {criterion.text[:160]}")
+        cands = candidates_for(criterion)
+        if not cands:
+            print("  candidates: (none — consider a new test or m7_vN_refs.txt line)")
+            continue
+        print("  candidates:")
+        for score, cand in cands:
+            crel = cand.relative_to(ROOT) if cand.is_relative_to(ROOT) else cand
+            print(f"    [{score}] {crel}")
+        print(f"  suggest: add docstring FQ `{label}` to a confirmed candidate")
+    print(
+        "\nac-associate: STOP for human confirm before applying edits; "
+        "re-run `ac-associate check` until clean or deferred"
+    )
+    return 0
+
+
+def cmd_check(specs: list[Path]) -> int:
+    gaps = ac_bridge.coverage_gaps(specs, list(ac_bridge.DEFAULT_TEST_ROOTS), finished_only=True)
+    for line in gaps:
+        print(line)
+    if gaps:
+        print(f"ac-associate: {len(gaps)} gap(s) remain (scope not clean)", file=sys.stderr)
+        return 1
+    print("ac-associate: scope clean")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("propose", "check"))
+    parser.add_argument("scope", nargs="*", help="SPEC paths and/or vN tokens")
+    args = parser.parse_args(argv)
+    specs = resolve_scope(args.scope)
+    if args.command == "propose":
+        return cmd_propose(specs)
+    return cmd_check(specs)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

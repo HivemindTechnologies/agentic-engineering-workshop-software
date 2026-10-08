@@ -10,12 +10,12 @@ Two more gates join `hooks/pre-commit`, after `scripts/spec-check` and before `s
 
 **Acceptance Criteria:**
 
-- [x] `workshop/known-ambiguities.txt` is the registry. Entries are separated by one blank line. Each entry is exactly three lines, in order: `lesson: <id>`, then either `require: <text>` or `forbid: <text>`, then `why: <one-line reason>`. A malformed entry (wrong field order, a missing field, an unknown lesson id) is a script error naming the line.
-- [x] `scripts/ambiguity-check` reads `workshop/JOURNEY.md`, `workshop/material/`, and the registry. For each entry it builds that one lesson's own corpus — its fenced prompt, its expected-observation bullets, and every file under `workshop/material/<lesson>/` — the same texts `scripts/term-drift` already reads for that lesson. A `require` entry passes when its text appears somewhere in that corpus; a `forbid` entry passes when it does not.
-- [x] The command exits 0 when every entry passes. The first entry that fails stops the check: it prints the lesson id, the `require`/`forbid` line, and the `why:` line. It does not read `workshop/results/`, does not prepare `develop/`, and does not start Claude.
-- [x] `just ambiguity-check` runs it.
-- [x] The registry starts with one entry for the incident above: `lesson: skills-1`, `require: .claude/skills/<name>/SKILL.md`. Reverting `workshop/JOURNEY.md`'s `skills-1` prompt to wording that does not name that path fails the check on that entry.
-- [x] The test supplies a fixture registry and a fixture journey/material tree, including one deliberately reverted to a past ambiguity, and asserts the command fails naming that entry. It does not start Claude.
+- [x] sad-workshop-known-ambiguities-txt-registry-entries: `workshop/known-ambiguities.txt` is the registry. Entries are separated by one blank line. Each entry is exactly three lines, in order: `lesson: <id>`, then either `require: <text>` or `forbid: <text>`, then `why: <one-line reason>`. A malformed entry (wrong field order, a missing field, an unknown lesson id) is a script error naming the line.
+- [x] sad-scripts-ambiguity-check-reads-workshop-journey: `scripts/ambiguity-check` reads `workshop/JOURNEY.md`, `workshop/material/`, and the registry. For each entry it builds that one lesson's own corpus — its fenced prompt, its expected-observation bullets, and every file under `workshop/material/<lesson>/` — the same texts `scripts/term-drift` already reads for that lesson. A `require` entry passes when its text appears somewhere in that corpus; a `forbid` entry passes when it does not.
+- [x] sad-command-exits-entry-passes-first-entry: The command exits 0 when every entry passes. The first entry that fails stops the check: it prints the lesson id, the `require`/`forbid` line, and the `why:` line. It does not read `workshop/results/`, does not prepare `develop/`, and does not start Claude.
+- [x] happy-ambiguity-check-runs: `just ambiguity-check` runs it.
+- [x] sad-registry-starts-one-entry-incident-above: The registry starts with one entry for the incident above: `lesson: skills-1`, `require: .claude/skills/<name>/SKILL.md`. Reverting `workshop/JOURNEY.md`'s `skills-1` prompt to wording that does not name that path fails the check on that entry.
+- [x] sad-test-supplies-fixture-registry-fixture-journey: The test supplies a fixture registry and a fixture journey/material tree, including one deliberately reverted to a past ambiguity, and asserts the command fails naming that entry. It does not start Claude.
 
 **Implementation Details:**
 
@@ -25,14 +25,14 @@ Two more gates join `hooks/pre-commit`, after `scripts/spec-check` and before `s
 
 **Acceptance Criteria:**
 
-- [x] `workshop/prompt-distance-baseline.txt` is a committed snapshot: one line per lesson, in the same shape `scripts/prompt-distance` already prints (`<lesson> previous=<value> next=<value>`). Nothing but `just prompt-distance-freeze` writes it.
-- [x] `just prompt-distance-freeze` overwrites that file with the current board's output. It is a deliberate step the director runs after accepting a prompt's current shape, never run automatically.
-- [x] `scripts/prompt-distance` gains `--check-baseline <file>` and `--threshold <fraction>` (default `0.05`). Without `--check-baseline`, its behavior is exactly as in v7.M1: it prints the board and never fails on similarity. With it, for every lesson present in both the current board and the baseline, it compares `previous=` and `next=` to the baseline's values for that same lesson and field.
-- [x] A field whose baseline and current value are both numbers fails when `|current - baseline|` exceeds `--threshold`. A field that is `absent` in one and a number in the other fails unconditionally — a lesson gaining or losing a neighbor is a structural change, not a metric to threshold. A field that is `absent` in both does not fail.
-- [x] A lesson present in the current board but not in the baseline does not fail — it has no recorded value yet. A lesson present in the baseline but no longer in the current board fails the check and names that lesson.
-- [x] The command exits 0 only when no field fails. Each failing field prints the lesson, the field (`previous` or `next`), the baseline value, and the current value. It does not prepare `develop/` and does not start Claude.
-- [x] `just prompt-drift-check` runs `scripts/prompt-distance` on `workshop/JOURNEY.md` with `--check-baseline workshop/prompt-distance-baseline.txt` and the default threshold.
-- [x] The test supplies a fixture journey and a fixture baseline, including one lesson edited past the threshold and one within it, and asserts the command fails naming only the first. It does not start Claude.
+- [x] happy-workshop-prompt-distance-baseline-txt-committed: `workshop/prompt-distance-baseline.txt` is a committed snapshot: one line per lesson, in the same shape `scripts/prompt-distance` already prints (`<lesson> previous=<value> next=<value>`). Nothing but `just prompt-distance-freeze` writes it.
+- [x] happy-prompt-distance-freeze-overwrites-file-current: `just prompt-distance-freeze` overwrites that file with the current board's output. It is a deliberate step the director runs after accepting a prompt's current shape, never run automatically.
+- [x] sad-scripts-prompt-distance-gains-check-baseline: `scripts/prompt-distance` gains `--check-baseline <file>` and `--threshold <fraction>` (default `0.05`). Without `--check-baseline`, its behavior is exactly as in v7.M1: it prints the board and never fails on similarity. With it, for every lesson present in both the current board and the baseline, it compares `previous=` and `next=` to the baseline's values for that same lesson and field.
+- [x] sad-field-whose-baseline-current-value-numbers: A field whose baseline and current value are both numbers fails when `|current - baseline|` exceeds `--threshold`. A field that is `absent` in one and a number in the other fails unconditionally — a lesson gaining or losing a neighbor is a structural change, not a metric to threshold. A field that is `absent` in both does not fail.
+- [x] sad-lesson-present-current-board-but-baseline: A lesson present in the current board but not in the baseline does not fail — it has no recorded value yet. A lesson present in the baseline but no longer in the current board fails the check and names that lesson.
+- [x] sad-command-exits-field-fails-failing-field: The command exits 0 only when no field fails. Each failing field prints the lesson, the field (`previous` or `next`), the baseline value, and the current value. It does not prepare `develop/` and does not start Claude.
+- [x] happy-prompt-drift-check-runs-scripts-prompt: `just prompt-drift-check` runs `scripts/prompt-distance` on `workshop/JOURNEY.md` with `--check-baseline workshop/prompt-distance-baseline.txt` and the default threshold.
+- [x] sad-test-supplies-fixture-journey-fixture-baseline: The test supplies a fixture journey and a fixture baseline, including one lesson edited past the threshold and one within it, and asserts the command fails naming only the first. It does not start Claude.
 
 **Implementation Details:**
 
@@ -42,10 +42,10 @@ Two more gates join `hooks/pre-commit`, after `scripts/spec-check` and before `s
 
 **Acceptance Criteria:**
 
-- [x] After `scripts/spec-check` passes on every spec, `hooks/pre-commit` runs `scripts/ambiguity-check`. A failure exits with that status and does not run the checks after it.
-- [x] After `scripts/ambiguity-check` passes, the hook runs `scripts/prompt-distance` with `--check-baseline workshop/prompt-distance-baseline.txt`. A failure exits with that status and does not run `scripts/lesson-status smooth`.
-- [x] When `workshop/prompt-distance-baseline.txt` does not exist, this step is skipped rather than failing — a clone that has never run `just prompt-distance-freeze` is not blocked by it.
-- [x] The test builds fixture trees in a temporary directory. It does not start Claude.
+- [x] sad-scripts-spec-check-passes-spec-hooks: After `scripts/spec-check` passes on every spec, `hooks/pre-commit` runs `scripts/ambiguity-check`. A failure exits with that status and does not run the checks after it.
+- [x] sad-scripts-ambiguity-check-passes-hook-runs: After `scripts/ambiguity-check` passes, the hook runs `scripts/prompt-distance` with `--check-baseline workshop/prompt-distance-baseline.txt`. A failure exits with that status and does not run `scripts/lesson-status smooth`.
+- [x] sad-workshop-prompt-distance-baseline-txt-exist: When `workshop/prompt-distance-baseline.txt` does not exist, this step is skipped rather than failing — a clone that has never run `just prompt-distance-freeze` is not blocked by it.
+- [x] sad-test-builds-fixture-trees-temporary-directory: The test builds fixture trees in a temporary directory. It does not start Claude.
 
 **Implementation Details:**
 

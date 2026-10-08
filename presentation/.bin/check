@@ -39,6 +39,20 @@ else
   echo "all credited"
 fi
 
+step "no run of 14+ spaces in lessons/ or spines"
+# reveal-md indents the deck inside <textarea data-template> by 12 spaces plus a
+# blank line. The reveal.js markdown plugin (plugin/markdown/plugin.js) takes
+# those 14 characters as indentation and turns every run of 14 spaces anywhere
+# in the deck into a line break, splitting aligned columns and code comments.
+long_runs="$(grep -nE ' {14,}' lessons/*.md deck*.md || true)"
+if [[ -n "$long_runs" ]]; then
+  echo "runs of 14+ spaces render as line breaks; shorten them:"
+  echo "$long_runs"
+  fail=1
+else
+  echo "none"
+fi
+
 step "no machine-specific paths under presentation/"
 hits="$(grep -rInE '/(Users|home)/[a-z]' \
   --exclude-dir=node_modules --exclude-dir=.build --exclude-dir=dist \

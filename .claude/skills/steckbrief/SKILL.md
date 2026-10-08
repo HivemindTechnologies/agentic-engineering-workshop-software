@@ -36,8 +36,8 @@ just present
 
 3. Open `presentation/lessons/<exercise>.md`. Generated verticals cover
    prepare+worktree (two-column), and `*PROMPT TO TEST*` /
-   `*EXPECTED OBSERVATIONS*`, plus last-run measures when the JOURNEY heading
-   carries them.
+   `*EXPECTED OBSERVATIONS*`. Last-run measures (runtime, tokens, result
+   paths) stay in `workshop/JOURNEY.md`; no slide shows them.
 4. Put facilitator-only tweaks between `<!-- hand:begin -->` and `<!-- hand:end -->`.
    Those markers survive the next sync. Use `--overwrite` only when the hand region
    should be wiped back to the template stub.

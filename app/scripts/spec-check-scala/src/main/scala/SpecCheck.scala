@@ -5,14 +5,16 @@ import scala.jdk.CollectionConverters.*
 
 object SpecCheck:
   private val Heading: Pattern = Pattern.compile(
-    """^## M[0-9]+([A-Za-z][A-Za-z0-9_-]*)?: .+ \(Status: (PENDING|IMPLEMENTING|IMPLEMENTED|PARTIALLY_DONE|SKIPPED|POSTPONED|✅ DONE)\)$"""
+    """^## M[0-9]+(([A-Za-z][A-Za-z0-9_-]*)|(-[A-Za-z0-9][A-Za-z0-9_-]*)+)?: .+ \(Status: (PENDING|IMPLEMENTING|IMPLEMENTED|PARTIALLY_DONE|SKIPPED|POSTPONED|✅ DONE)\)$"""
   )
   private val Ac = "**Acceptance Criteria:**"
   private val Details = "**Implementation Details:**"
-  private val Forbidden: Pattern = Pattern.compile("""^### (Implementation Details\b|M)""")
+  private val How = "**How to test:**"
+  private val Forbidden: Pattern = Pattern.compile("""^### (Implementation Details\b|How to test\b|M)""")
   private val Checkbox: Pattern = Pattern.compile("""^- \[[ x]\] .+$""")
   private val CheckedStatus = Set("(Status: IMPLEMENTED)", "(Status: ✅ DONE)")
   private val SpecName = FileSystems.getDefault.getPathMatcher("glob:SPEC.*.md")
+  private val HeadlessEnds = Set(Details, How)
 
   def main(args: Array[String]): Unit =
     if args.length != 1 then sys.exit(1)
@@ -89,24 +91,31 @@ object SpecCheck:
   private def subsectionViolation(body: Seq[String], startLine: Int): Option[Int] =
     val criteria = scala.collection.mutable.ArrayBuffer.empty[Int]
     val details = scala.collection.mutable.ArrayBuffer.empty[Int]
+    val howto = scala.collection.mutable.ArrayBuffer.empty[Int]
     var offset = 0
     while offset < body.length do
       val item = body(offset)
       val lineNo = startLine + offset
       if item.startsWith(Details) && item != Details then return Some(lineNo)
+      if item.startsWith(How) && item != How then return Some(lineNo)
       if item == Ac then criteria += lineNo
       else if item == Details then details += lineNo
+      else if item == How then howto += lineNo
       offset += 1
     if criteria.length > 1 then return Some(criteria(1))
     if details.length > 1 then return Some(details(1))
+    if howto.length > 1 then return Some(howto(1))
     if details.nonEmpty && (criteria.isEmpty || details(0) < criteria(0)) then return Some(details(0))
+    if howto.nonEmpty then
+      if criteria.isEmpty || howto(0) < criteria(0) then return Some(howto(0))
+      if details.nonEmpty && howto(0) < details(0) then return Some(howto(0))
     None
 
   private def boxViolation(heading: String, body: Seq[String], startLine: Int): Option[Int] =
     val start = body.indexOf(Ac) + 1
     val end =
       body.indices
-        .find(i => i >= start && body(i) == Details)
+        .find(i => i >= start && HeadlessEnds.contains(body(i)))
         .getOrElse(body.length)
     val status = heading.substring(heading.lastIndexOf("(Status: "))
     val partial = status == "(Status: PARTIALLY_DONE)"

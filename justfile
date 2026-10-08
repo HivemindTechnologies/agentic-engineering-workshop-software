@@ -1,17 +1,102 @@
 # `@` before a shebang recipe prints the script before it runs.
 # On an ordinary recipe line, `@` hides that line.
 
+# Director-only recipes: [group('outer')] + _require-outer.
+# List them with: just --group outer --list
+# Participant-adjacent (no gate): prepare, restore, tree, sandbox, claude, status*.
+# Keep `default` as the first recipe — bare `just` runs the first recipe in the file.
+
 default:
     @{{justfile_directory()}}/scripts/banner "outer shell"
     @just --list
 
-# Harness tests, on the python installed on this machine.
-# The Scala gate is `just check` inside develop/.
-test:
-    python3 -m unittest discover -s tests -p '*_test.py'
+[private]
+_require-outer:
+    @"{{justfile_directory()}}/scripts/require-outer-shell"
 
-# Point this clone at hooks/pre-commit. Changes no other git config.
-install-hooks:
+# Harness tests. `nix develop .#outer` provides python3.
+# The Scala gate is `just check` inside develop/.
+# Full suite (unit + live). Parallel unit modules (max 4); live/serial after.
+# Override workers: HIVEMIND_TEST_WORKERS=N. See docs/test-parallelism-pathfind.md.
+[group('outer')]
+test: _require-outer
+    python3 scripts/run_unit_tests.py --all
+
+# Structural validation of .claude/skills/*/SKILL.md (v22.M2, quality map: min).
+[group('outer')]
+skill-check: _require-outer
+    python3 scripts/skill-check
+
+# SPEC.v30 — soft uncovered-spot scans (not a quality gate).
+# Examples: `just coverage-scan-python` |
+#   `just coverage-scan-python --fixture tests/fixtures/v30/python-spots-sample.json`
+[group('outer')]
+[positional-arguments]
+coverage-scan-python *args: _require-outer
+    python3 scripts/coverage-scan python "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+coverage-scan-scala *args: _require-outer
+    python3 scripts/coverage-scan scala "${@:1}"
+
+# SPEC.v30 — opt-in testing agent (replay | whitebox | blackbox). Never a default gate.
+[group('outer')]
+[positional-arguments]
+testing-agent *args: _require-outer
+    python3 scripts/testing-agent "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+howto-replay *args: _require-outer
+    python3 scripts/howto-replay "${@:1}"
+
+# Show / set hook quality. Default trigger=pre-commit.
+# Examples: `just quality` | `just quality min` | `just quality min trigger=pre-push` | `just quality trigger=pre-push`
+[group('outer')]
+[positional-arguments]
+quality *args: _require-outer
+    #!/usr/bin/env bash
+    set -euo pipefail
+    level=""
+    trigger="pre-commit"
+    # $0 is the recipe name when positional-arguments is set; skip it.
+    for token in "${@:1}"; do
+      [[ -z "$token" ]] && continue
+      case "$token" in
+        trigger=*) trigger="${token#trigger=}" ;;
+        min|base|max) level="$token" ;;
+        *)
+          echo "unexpected argument: $token (want min|base|max and/or trigger=pre-commit|pre-push)" >&2
+          exit 1
+          ;;
+      esac
+    done
+    case "$trigger" in
+      pre-commit) mode=commit ;;
+      pre-push) mode=push ;;
+      *)
+        echo "invalid trigger=$trigger (want pre-commit|pre-push)" >&2
+        exit 1
+        ;;
+    esac
+    if [[ -z "$level" ]]; then
+      echo "pre-commit=$(PRE_COMMIT_QUALITY= python3 scripts/quality_gates.py resolve commit) (override: PRE_COMMIT_QUALITY=${PRE_COMMIT_QUALITY:-unset})"
+      echo "pre-push=$(PRE_PUSH_QUALITY= python3 scripts/quality_gates.py resolve push) (override: PRE_PUSH_QUALITY=${PRE_PUSH_QUALITY:-unset})"
+      echo "map=$(python3 scripts/quality_gates.py map)"
+      echo "trigger=$trigger gates:"
+      if [[ "$mode" == commit ]]; then
+        python3 scripts/quality_gates.py select commit
+      else
+        python3 scripts/quality_gates.py select push --covered none
+      fi
+      exit 0
+    fi
+    python3 scripts/quality_gates.py hint "$level" --trigger "$trigger"
+
+# Point this clone at hooks/ (pre-commit, pre-push, post-commit). Changes no other git config.
+[group('outer')]
+install-hooks: _require-outer
     python3 scripts/install-hooks "{{justfile_directory()}}"
 
 # Show workshop/results/status.yaml. With a lesson id, show that entry only.
@@ -37,6 +122,14 @@ record := env_var_or_default("PREPARE_RECORD", justfile_directory() / ".prepare-
 material := justfile_directory() / "workshop" / "material"
 cache := justfile_directory() / ".cache"
 history := justfile_directory() / ".sandbox_history"
+
+# CLAUDE_CONFIG_DIR also moves the login: on Linux to <dir>/.credentials.json,
+# on macOS to a Keychain entry named after <dir>. prepare deletes develop/, so a
+# login stored there is gone after every rebuild. The empty value makes claude
+# read the host login instead (~/.claude/.credentials.json, or the default
+# Keychain entry). nono.json already grants $HOME/.claude. The variable is
+# undocumented (anthropics/claude-code#79223); verified with claude 2.1.270.
+export CLAUDE_SECURESTORAGE_CONFIG_DIR := ""
 
 # Rebuild develop/ from base through <lesson>, then print that lesson.
 # keep=yes applies only the deltas after the lesson recorded outside develop/.
@@ -229,6 +322,26 @@ _delta-quality-gates-4:
     git -C {{sandbox}} add -A
     git -C {{sandbox}} commit -m "quality-gates-4"
 
+_delta-architecture-1:
+    cp -a {{material}}/architecture-1/. {{sandbox}}/
+    git -C {{sandbox}} add -A
+    git -C {{sandbox}} commit -m "architecture-1"
+
+_delta-architecture-2:
+    cp -a {{material}}/architecture-2/. {{sandbox}}/
+    git -C {{sandbox}} add -A
+    git -C {{sandbox}} commit -m "architecture-2"
+
+_delta-architecture-3:
+    cp -a {{material}}/architecture-3/. {{sandbox}}/
+    git -C {{sandbox}} add -A
+    git -C {{sandbox}} commit -m "architecture-3"
+
+_delta-architecture-4:
+    cp -a {{material}}/architecture-4/. {{sandbox}}/
+    git -C {{sandbox}} add -A
+    git -C {{sandbox}} commit -m "architecture-4"
+
 # Replace develop/ with a result stamp (v13.M6). Not a prepare flag.
 [positional-arguments]
 restore lesson stamp="":
@@ -317,8 +430,9 @@ claude *args: _claude-home
 # Send the lesson section at develop/. prep=true rebuilds that lesson first.
 # prep=no keeps the current tree. depth=N keeps the same process open for follow-ups.
 # See docs/specs/SPEC.v2-simulation.md and docs/specs/SPEC.v6-interactive-tracked-participant-subagent.md.
+[group('outer')]
 [positional-arguments]
-simulate lesson prep="true":
+simulate lesson prep="true": _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     # positional-arguments delivers tokens like prep=no and depth=3 whole.
@@ -483,8 +597,9 @@ simulate lesson prep="true":
 # Stamps narrow the set. With none, every stamp at or after results/<lesson>/cutoff.
 # No cutoff file means every stamp. Older trees stay on disk and are not judged.
 # See docs/specs/SPEC.v3-judge.md.
+[group('outer')]
 [positional-arguments]
-judge lesson *stamps:
+judge lesson *stamps: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     lesson="${1:?usage: just judge <lesson> [stamp...]}"
@@ -747,7 +862,8 @@ judge lesson *stamps:
 
 # One line per lesson. Stamps before results/<lesson>/cutoff stay on disk and do not count.
 # The line is the verdict plus interactions and length when a session log is in range.
-summary:
+[group('outer')]
+summary: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -757,8 +873,9 @@ summary:
 # With no lesson, do that for every lesson and print a line after each.
 # A lesson that did not work does not stop the rest.
 # depth=N caps each fork. forks=N runs that many forks, one after another.
+[group('outer')]
 [positional-arguments]
-validate *lessons:
+validate *lessons: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -860,19 +977,23 @@ validate *lessons:
     exit "$status"
 
 # Similar terms across the prompts, the expected observations, and the material.
-term-drift:
+[group('outer')]
+term-drift: _require-outer
     python3 scripts/term-drift "{{justfile_directory()}}/workshop/JOURNEY.md" "{{justfile_directory()}}/workshop/material" "{{justfile_directory()}}/workshop/term-drift-natural.txt" "{{justfile_directory()}}/workshop/term-drift-pinned.txt"
 
 # Named ambiguities from past runs that must not come back. See SPEC.v10 M1.
-ambiguity-check:
+[group('outer')]
+ambiguity-check: _require-outer
     python3 scripts/ambiguity-check "{{justfile_directory()}}/workshop/JOURNEY.md" "{{justfile_directory()}}/workshop/material" "{{justfile_directory()}}/workshop/known-ambiguities.txt"
 
 # Fail when a session.jsonl Bash command matches workshop/session-bash-forbids.txt (v13.M2c–M2e).
-session-bash-forbid session:
+[group('outer')]
+session-bash-forbid session: _require-outer
     python3 scripts/session-bash-forbid "{{justfile_directory()}}/workshop/session-bash-forbids.txt" "{{session}}"
 
 # Distances between the fenced lesson prompts. See SPEC.v7 M1.
-prompt-distance lesson="":
+[group('outer')]
+prompt-distance lesson="": _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -885,7 +1006,8 @@ prompt-distance lesson="":
 
 # Overwrite the committed baseline with the current board. A deliberate step;
 # nothing else writes this file. See SPEC.v10 M2.
-prompt-distance-freeze:
+[group('outer')]
+prompt-distance-freeze: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -893,14 +1015,16 @@ prompt-distance-freeze:
 
 # Fail when a lesson's prompt has drifted past the threshold from its frozen
 # baseline. Skipped by the pre-commit hook when no baseline is frozen yet.
-prompt-drift-check:
+[group('outer')]
+prompt-drift-check: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
     "$root/scripts/prompt-distance" "$root/workshop/JOURNEY.md" --check-baseline "$root/workshop/prompt-distance-baseline.txt"
 
 # Distances between expected-observation bullets (v13.M5). Instructor-invoked; not a pre-commit gate yet.
-observation-distance lesson="":
+[group('outer')]
+observation-distance lesson="": _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -911,24 +1035,28 @@ observation-distance lesson="":
     fi
     "${args[@]}"
 
-observation-distance-freeze:
+[group('outer')]
+observation-distance-freeze: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
     "$root/scripts/observation-distance" "$root/workshop/JOURNEY.md" > "$root/workshop/observation-distance-baseline.txt"
 
-observation-drift-check:
+[group('outer')]
+observation-drift-check: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
     "$root/scripts/observation-distance" "$root/workshop/JOURNEY.md" --check-baseline "$root/workshop/observation-distance-baseline.txt"
 
 # Refresh *WORKTREE* summary blocks in JOURNEY.md (outer.v16.M1). Idempotent.
-journey-worktrees:
+[group('outer')]
+journey-worktrees: _require-outer
     python3 "{{justfile_directory()}}/scripts/journey-worktrees" --write
 
 # Refresh each lesson's last: mark, show the M1 board, and report smoothness.
-instruct lesson="":
+[group('outer')]
+instruct lesson="": _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -942,7 +1070,8 @@ instruct lesson="":
 # ATX heading TOC / outline compare (Scala via scala-cli). Args forwarded as-is.
 #   just tocmd docs/specs/SPEC.v17-presentation-and-journey-bridge.md
 #   just tocmd -- --compare a.md b.md
-tocmd *args:
+[group('outer')]
+tocmd *args: _require-outer
     "{{justfile_directory()}}/scripts/tocmd" {{args}}
 
 # Software slide deck (presentation/). Ported from agentic-engineering-workshop @ e5a0ee9.
@@ -953,13 +1082,15 @@ tocmd *args:
 # Skip rebuild when .build/ is already fresh:
 #   just present rebuild=no
 # Assemble without serving: just present-build
-present-install:
+[group('outer')]
+present-install: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{justfile_directory()}}/presentation"
     npm ci
 
-present deck="software-part1" rebuild="yes":
+[group('outer')]
+present deck="software-part1" rebuild="yes": _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -979,7 +1110,8 @@ present deck="software-part1" rebuild="yes":
     fi
     PRESENT_REBUILD="$rebuild" exec ./.bin/present "$deck"
 
-present-build:
+[group('outer')]
+present-build: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -990,10 +1122,12 @@ present-build:
     fi
     exec ./.bin/build-deck
 
-present-stop:
+[group('outer')]
+present-stop: _require-outer
     "{{justfile_directory()}}/presentation/.bin/stop"
 
-present-check:
+[group('outer')]
+present-check: _require-outer
     #!/usr/bin/env bash
     set -euo pipefail
     root="{{justfile_directory()}}"
@@ -1005,21 +1139,210 @@ present-check:
     exec ./.bin/check
 
 # Mechanical deck/bridge gate (v17.M3). Narrative pass: /deck-smoothness skill.
-present-check-smooth:
+[group('outer')]
+present-check-smooth: _require-outer
     python3 "{{justfile_directory()}}/scripts/presentation-check"
+
+# Fail if presentation/ npm audit high/critical exceeds npm-audit-allowlist.txt (v17.M6).
+[group('outer')]
+presentation-npm-audit: _require-outer
+    python3 "{{justfile_directory()}}/scripts/presentation-npm-audit"
+
+# Fail if Backstage POC yarn audit high/critical exceeds yarn-audit-allowlist.txt (v20.M8).
+[group('outer')]
+backstage-yarn-audit: _require-outer
+    python3 "{{justfile_directory()}}/scripts/backstage-yarn-audit"
 
 # Drawing companions (outer.v18): sidecar .md next to each docs/drawings/*.excalidraw
 #   just drawing-companions-status     # board (exit 0)
 #   just drawing-companions-check      # board; exit 1 if missing/stale
 #   just drawing-companions-generate   # stub companions where missing only
-drawing-companions-status:
+[group('outer')]
+drawing-companions-status: _require-outer
     "{{justfile_directory()}}/scripts/drawing-companions" status "{{justfile_directory()}}/docs/drawings"
 
-drawing-companions-check:
+[group('outer')]
+drawing-companions-check: _require-outer
     "{{justfile_directory()}}/scripts/drawing-companions" status --fail "{{justfile_directory()}}/docs/drawings"
 
-drawing-companions-generate:
+[group('outer')]
+drawing-companions-generate: _require-outer
     "{{justfile_directory()}}/scripts/drawing-companions" generate-missing "{{justfile_directory()}}/docs/drawings"
+
+# Architecture catalog gates (outer.v27) — desired state under catalog-entities/
+#   just architecture-check
+#   just architecture-write-last
+#   just architecture-diff / architecture-diff-fail
+[group('outer')]
+[positional-arguments]
+architecture-check *args: _require-outer
+    "{{justfile_directory()}}/scripts/architecture-check" check "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+architecture-write-last *args: _require-outer
+    "{{justfile_directory()}}/scripts/architecture-check" write-last "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+architecture-diff *args: _require-outer
+    "{{justfile_directory()}}/scripts/architecture-check" diff "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+architecture-diff-fail *args: _require-outer
+    "{{justfile_directory()}}/scripts/architecture-check" diff --fail-on-drift "${@:1}"
+
+[group('outer')]
+[positional-arguments]
+architecture-collect *args: _require-outer
+    "{{justfile_directory()}}/scripts/architecture-check" collect "${@:1}"
+
+# Micro architecture codec isolation (outer.v29)
+[group('outer')]
+[positional-arguments]
+micro-codec-check *args: _require-outer
+    python3 "{{justfile_directory()}}/scripts/micro-codec-check" "${@:1}"
+
+# Architecture / Backstage POC (outer.v20) — no Docker
+# Path: third_party/backstage-poc/
+# UI http://localhost:3030 (not :3000 — often Grafana via Docker); backend :7007
+# Requires Node 22|24 from `nix develop` (host Node 26 breaks isolated-vm).
+[group('outer')]
+architecture-backstage-install: _require-outer
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{justfile_directory()}}"
+    app="$root/third_party/backstage-poc/backstage-app"
+    if ! command -v node >/dev/null 2>&1; then
+      echo "node not found; enter the develop shell (nix develop) so flake Node 22 is on PATH" >&2
+      exit 1
+    fi
+    major=$(node -p "process.versions.node.split('.')[0]")
+    if [[ "$major" != "22" && "$major" != "24" ]]; then
+      echo "Backstage needs Node 22 or 24 (engines); got $(node --version). Use: nix develop" >&2
+      exit 1
+    fi
+    if [[ ! -f "$app/package.json" ]]; then
+      echo "missing Backstage POC at $app (v20.M1 vendor)" >&2
+      exit 1
+    fi
+    cd "$app"
+    yarn=./.yarn/releases/yarn-4.4.1.cjs
+    if [[ ! -f "$yarn" ]]; then
+      echo "missing vendored Yarn at $yarn" >&2
+      exit 1
+    fi
+    exec node "$yarn" install
+
+[group('outer')]
+architecture-backstage-start: _require-outer
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{justfile_directory()}}"
+    app="$root/third_party/backstage-poc/backstage-app"
+    pidfile="$root/.cache/architecture-backstage.pid"
+    logfile="$root/.cache/architecture-backstage.log"
+    if ! command -v node >/dev/null 2>&1; then
+      echo "node not found; enter the develop shell (nix develop) so flake Node 22 is on PATH" >&2
+      exit 1
+    fi
+    major=$(node -p "process.versions.node.split('.')[0]")
+    if [[ "$major" != "22" && "$major" != "24" ]]; then
+      echo "Backstage needs Node 22 or 24; got $(node --version). Use: nix develop" >&2
+      exit 1
+    fi
+    mkdir -p "$root/.cache"
+    if [[ -f "$pidfile" ]]; then
+      alive=0
+      while read -r p; do
+        [[ -n "$p" ]] && kill -0 "$p" 2>/dev/null && alive=1
+      done <"$pidfile"
+      if [[ "$alive" -eq 1 ]]; then
+        echo "already running; UI http://localhost:3030 (pids: $(tr '\n' ' ' <"$pidfile"))" >&2
+        exit 0
+      fi
+    fi
+    if [[ ! -d "$app/node_modules" ]]; then
+      echo "missing node_modules; run: just architecture-backstage-install" >&2
+      exit 1
+    fi
+    if lsof -nP -iTCP:3030 -sTCP:LISTEN >/dev/null 2>&1; then
+      echo "port 3030 already in use; free it or change app-config.architecture.yaml" >&2
+      lsof -nP -iTCP:3030 -sTCP:LISTEN >&2 || true
+      exit 1
+    fi
+    if lsof -nP -iTCP:7007 -sTCP:LISTEN >/dev/null 2>&1; then
+      echo "port 7007 already in use (backend); stop the other process first" >&2
+      lsof -nP -iTCP:7007 -sTCP:LISTEN >&2 || true
+      exit 1
+    fi
+    # Local TechDocs: flake mkdocs lacks techdocs-core; prefer repo venv (see architecture-techdocs-deps).
+    # The nix shell's PYTHONPATH (flake python env) would shadow the venv's click/pygments.
+    unset PYTHONPATH
+    venv="$root/.cache/techdocs-venv"
+    if [[ ! -x "$venv/bin/mkdocs" ]] || ! "$venv/bin/python" -c "import techdocs_core" 2>/dev/null; then
+      echo "TechDocs venv missing or incomplete; run: just architecture-techdocs-deps" >&2
+      exit 1
+    fi
+    export PATH="$venv/bin:$PATH"
+    cd "$app"
+    yarn=./.yarn/releases/yarn-4.4.1.cjs
+    detach="$root/scripts/architecture-backstage-detach"
+    export MCP_TOKEN="${MCP_TOKEN:-workshop-dev-token}"
+    : >"$logfile"
+    : >"$pidfile"
+    # Split start; detach so `nix develop -c just …` does not tear down yarn.
+    "$detach" "$pidfile" "$logfile" node "$yarn" workspace backend run start \
+      --config ../../app-config.yaml \
+      --config ../../app-config.architecture.yaml
+    "$detach" "$pidfile" "$logfile" node "$yarn" workspace app run start \
+      --config ../../app-config.yaml \
+      --config ../../app-config.architecture.yaml
+    echo "started pids=$(tr '\n' ' ' <"$pidfile"); log=$logfile"
+    echo "open http://localhost:3030  (backend http://localhost:7007; host :3000 is often Grafana)"
+
+[group('outer')]
+architecture-backstage-stop: _require-outer
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{justfile_directory()}}"
+    pidfile="$root/.cache/architecture-backstage.pid"
+    if [[ ! -f "$pidfile" ]]; then
+      echo "not running (no $pidfile)"
+      exit 0
+    fi
+    while read -r pid; do
+      [[ -z "$pid" ]] && continue
+      if kill -0 "$pid" 2>/dev/null; then
+        kill "$pid" 2>/dev/null || true
+        pkill -P "$pid" 2>/dev/null || true
+        echo "stopped pid=$pid"
+      else
+        echo "stale pid=$pid"
+      fi
+    done <"$pidfile"
+    rm -f "$pidfile"
+
+# Optional: mkdocs-techdocs-core for local TechDocs generate (kept out of flake shellHook)
+[group('outer')]
+architecture-techdocs-deps: _require-outer
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{justfile_directory()}}"
+    venv="$root/.cache/techdocs-venv"
+    # The nix shell's PYTHONPATH (flake python env) leaks into the venv: pip
+    # would see mkdocs as installed and skip it, leaving no bin/mkdocs.
+    unset PYTHONPATH
+    mkdir -p "$root/.cache"
+    if [[ ! -d "$venv" ]]; then
+      python3 -m venv "$venv"
+    fi
+    "$venv/bin/pip" install mkdocs-techdocs-core
+    # Fail on a half-installed venv (e.g. mkdocs missing) instead of later in architecture-backstage-start.
+    "$venv/bin/pip" check
+    echo "activate with: export PATH=$venv/bin:\$PATH"
+    echo "then restart Backstage so Docs can build locally"
 
 # once per machine, for nono-strict.json
 @claude-login:

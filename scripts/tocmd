@@ -8,6 +8,15 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ "${1:-}" == "--" ]]; then
   shift
 fi
+# Parallel unit workers can race scala-cli's compile/cache for this script
+# (ClassNotFoundException: tocmd). Serialize invocations with a mkdir lock.
+# Do not exec — we must release the lock after scala-cli returns.
+lockdir="${TMPDIR:-/tmp}/hivemind-tocmd.lock.d"
+# shellcheck disable=SC2064
+trap 'rmdir "$lockdir" 2>/dev/null || true' EXIT
+while ! mkdir "$lockdir" 2>/dev/null; do
+  sleep 0.05
+done
 # -q keeps compile chatter off stdout/stderr once dependencies are cached.
 # On a cold cache scala-cli may still print progress; tests accept that noise.
-exec scala-cli -q --server=false "$here/tocmd.scala" -- "$@"
+scala-cli -q --server=false "$here/tocmd.scala" -- "$@"

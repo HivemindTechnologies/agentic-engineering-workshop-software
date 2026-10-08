@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: cart-service-TO-inventory-service
+  description: Cart service reserves stock via inventory API
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/cart-service-TO-inventory-service/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/cart-service-TO-inventory-service
+    backstage.io/techdocs-ref: dir:./docs/cart-service-TO-inventory-service
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/cart-service-TO-inventory-service
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  definition: |
+    openapi: 3.0.0
+    info:
+      title: Inventory API
+      version: 1.0.0
+    paths:
+      /reservations:
+        post:
+          summary: Reserve inventory for cart lines

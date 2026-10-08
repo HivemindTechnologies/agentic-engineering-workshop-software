@@ -1,4 +1,4 @@
-# 💡 Subagents 1
+# 💡 Subagents
 
 **Subagents.** A subagent is a second context window for work that would clutter yours.
 It can check a diff against the same rules that guided the writing.
@@ -7,17 +7,14 @@ It can check a diff against the same rules that guided the writing.
 
 ## Subagents
 
-- **Starts cold:** it sees `AGENTS.md` and the brief your session wrote, nothing of your chat
+- **Starts cold:** it sees `CLAUDE.md` and the brief your session wrote, nothing of your chat
 - **Returns only its answer:** its file reads never enter your window
-- **Use it for large reads:** your window grows by the answer, not by the file
-- **Use it for reviews:** the diff plus the rule file that guided the writing, e.g. `/implement`
 - **Skip it for a one-liner:** writing the brief costs more than doing the task
 
 ----
 
 ## Anatomy of a subagent file
 
-<!-- `text`, not `markdown`: the highlighter reads the line above `---` as a heading. -->
 ```text
 ---
 name: reviewing-a-diff

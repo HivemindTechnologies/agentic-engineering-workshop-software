@@ -1,0 +1,22 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: inventory-service
+  description: Stock levels and reservation API
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/inventory-service/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/inventory-service
+    backstage.io/techdocs-ref: dir:./docs/inventory-service
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/inventory-service
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: service
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  providesApis:
+    - api:default/cart-service-TO-inventory-service
+  dependsOn:
+    - resource:default/inventory-db

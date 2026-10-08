@@ -14,4 +14,8 @@ quality-gates-2 previous=+0.0000 next=+0.1387
 skills-1     previous=+0.1387 next=+0.3147
 skills-2     previous=+0.3147 next=+0.1631
 quality-gates-3 previous=+0.1631 next=+0.0933
-quality-gates-4 previous=+0.0933 next= absent
+quality-gates-4 previous=+0.0933 next=+0.3556
+architecture-1 previous=+0.3556 next=+0.1802
+architecture-2 previous=+0.1802 next=-0.0888
+architecture-3 previous=-0.0888 next=+0.4005
+architecture-4 previous=+0.4005 next= absent

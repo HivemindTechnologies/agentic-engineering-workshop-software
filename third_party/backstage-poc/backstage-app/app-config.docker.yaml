@@ -1,0 +1,26 @@
+# Docker demo: backend serves app and API on 7007. Open http://localhost:7007
+# Guest provider enabled. Real-time signals/WebSocket disabled in this demo.
+app:
+  baseUrl: http://localhost:7007
+
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    host: 0.0.0.0
+    port: 7007
+  cors:
+    # Allow app and MCP clients (Cursor) connecting to localhost:7007
+    origin: [http://localhost:7007, http://localhost:3000]
+
+# Catalog paths: absolute paths in container (catalog-entities baked into image; no stock examples/)
+catalog:
+  locations:
+    - type: file
+      target: /app/catalog-entities/catalog.yaml
+      rules:
+        - allow: [Component, System, API, Resource, Location, Group]

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Project acceptance criteria from SPEC files (outer.v26.M5a).
+
+  scripts/spec-acs <path.md|directory>
+
+Lists each milestone with AC1… / AC-<slug> and first-line text.
+Heading TOC remains scripts/tocmd (unchanged).
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ac_identity  # noqa: E402
+
+
+def markdown_paths(path: Path) -> list[Path]:
+    if not path.exists():
+        return []
+    if path.is_dir():
+        return sorted(p for p in path.iterdir() if p.is_file() and p.name.endswith(".md"))
+    if path.is_file():
+        return [path]
+    return []
+
+
+def project(path: Path) -> list[str]:
+    version = ac_identity.version_from_spec_path(path) or "?"
+    lines = [f"# {path.name}"]
+    for milestone in ac_identity.parse_milestones(path.read_text(encoding="utf-8")):
+        lines.append(
+            f"## {milestone.milestone_id} (Status: {milestone.status})"
+        )
+        if not milestone.criteria:
+            lines.append("  (no criteria)")
+            continue
+        for criterion in milestone.criteria:
+            slug_bit = (
+                f" AC-{criterion.slug}" if criterion.slug else " (no-slug)"
+            )
+            lines.append(
+                f"  {criterion.acn}{slug_bit}: {criterion.text}"
+            )
+            lines.append(
+                f"    fq: {ac_identity.fq_ac(version, milestone.milestone_id, index=criterion.index)}"
+            )
+    return lines
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("usage: spec-acs <path.md|directory>", file=sys.stderr)
+        return 1
+    path = Path(sys.argv[1])
+    targets = markdown_paths(path)
+    if not targets:
+        print(f"{sys.argv[1]}:1", file=sys.stderr)
+        return 1
+    blocks: list[str] = []
+    for index, target in enumerate(targets):
+        if index:
+            blocks.append("")
+        blocks.extend(project(target))
+    print("\n".join(blocks))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,7 @@
+site_name: erp-bronze-lander
+site_description: Spark structured streaming job landing ERP product events into bronze
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

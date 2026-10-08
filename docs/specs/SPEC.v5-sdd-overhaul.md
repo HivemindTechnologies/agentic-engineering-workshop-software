@@ -8,11 +8,11 @@ The source text is `~/.claude/commands/refine.md` and `~/.claude/commands/implem
 
 **Acceptance Criteria:**
 
-- [x] `.claude/skills/refine/SKILL.md` and `.claude/skills/implement/SKILL.md` exist. Each file's body contains the workflow of the matching command. A project copy replaces reading the home-directory command.
-- [x] One script, `scripts/spec-check`, is the only checker. Both skills invoke that path. Neither skill contains a second copy.
-- [x] `scripts/spec-check <spec.md>` exits 0 when every milestone heading that owns acceptance criteria matches `^## M[0-9]+([A-Za-z][A-Za-z0-9_-]*)?: .+ \(Status: (PENDING|IMPLEMENTING|IMPLEMENTED|PARTIALLY_DONE|SKIPPED|POSTPONED|✅ DONE)\)$`, the criteria label is the line `**Acceptance Criteria:**`, and no heading `### Implementation Details` or `### M` appears under a milestone.
-- [x] The same command exits non-zero, names the file and the line, and prints nothing else, when any of those three rules fails.
-- [x] `scripts/spec-check` exits 0 on `docs/specs/SPEC.v1-onion-layering.md`, `SPEC.v2-simulation.md`, `SPEC.v3-judge.md`, `SPEC.v4-journey.md`, `SPEC.v5-sdd-overhaul.md`, and `SPEC.v6-interactive-tracked-subagents.md`.
+- [x] happy-claude-skills-refine-skill-md-claude: `.claude/skills/refine/SKILL.md` and `.claude/skills/implement/SKILL.md` exist. Each file's body contains the workflow of the matching command. A project copy replaces reading the home-directory command.
+- [x] happy-one-script-scripts-spec-check-checker: One script, `scripts/spec-check`, is the only checker. Both skills invoke that path. Neither skill contains a second copy.
+- [x] happy-scripts-spec-check-spec-md-exits: `scripts/spec-check <spec.md>` exits 0 when every milestone heading that owns acceptance criteria matches `^## M[0-9]+([A-Za-z][A-Za-z0-9_-]*)?: .+ \(Status: (PENDING|IMPLEMENTING|IMPLEMENTED|PARTIALLY_DONE|SKIPPED|POSTPONED|✅ DONE)\)$`, the criteria label is the line `**Acceptance Criteria:**`, and no heading `### Implementation Details` or `### M` appears under a milestone.
+- [x] sad-command-exits-non-zero-names-file: The same command exits non-zero, names the file and the line, and prints nothing else, when any of those three rules fails.
+- [x] happy-scripts-spec-check-exits-docs-specs: `scripts/spec-check` exits 0 on `docs/specs/SPEC.v1-onion-layering.md`, `SPEC.v2-simulation.md`, `SPEC.v3-judge.md`, `SPEC.v4-journey.md`, `SPEC.v5-sdd-overhaul.md`, and `SPEC.v6-interactive-tracked-subagents.md`.
 
 **Implementation Details:**
 
@@ -27,11 +27,11 @@ v1 is the onion layering, v2 is simulation, v3 is the judge, v4 is the journey o
 
 **Acceptance Criteria:**
 
-- [x] `docs/specs/` contains `SPEC.v1-onion-layering.md`, `SPEC.v2-simulation.md`, `SPEC.v3-judge.md`, `SPEC.v4-journey.md`, `SPEC.v5-sdd-overhaul.md`, and `SPEC.v6-interactive-tracked-subagents.md`.
-- [x] `docs/onion.md`, `docs/simulation.md`, `docs/judge.md`, and `docs/evolution.md` are absent.
-- [x] `README.md` points at `docs/specs/SPEC.v1-onion-layering.md` for the design and at `workshop/JOURNEY.md` for the prompts.
-- [x] A search of tracked files finds no remaining path `docs/onion.md`, `docs/simulation.md`, `docs/judge.md`, or `docs/evolution.md`.
-- [x] `workshop/JOURNEY.md` is still the only file that holds lesson prompts. This milestone does not move a prompt into a spec.
+- [x] happy-docs-specs-contains-spec-v1-onion: `docs/specs/` contains `SPEC.v1-onion-layering.md`, `SPEC.v2-simulation.md`, `SPEC.v3-judge.md`, `SPEC.v4-journey.md`, `SPEC.v5-sdd-overhaul.md`, and `SPEC.v6-interactive-tracked-subagents.md`.
+- [x] sad-docs-onion-md-docs-simulation-md: `docs/onion.md`, `docs/simulation.md`, `docs/judge.md`, and `docs/evolution.md` are absent.
+- [x] happy-readme-md-points-docs-specs-spec: `README.md` points at `docs/specs/SPEC.v1-onion-layering.md` for the design and at `workshop/JOURNEY.md` for the prompts.
+- [x] happy-search-tracked-files-finds-remaining-path: A search of tracked files finds no remaining path `docs/onion.md`, `docs/simulation.md`, `docs/judge.md`, or `docs/evolution.md`.
+- [x] sad-workshop-journey-md-still-file-holds: `workshop/JOURNEY.md` is still the only file that holds lesson prompts. This milestone does not move a prompt into a spec.
 
 **Implementation Details:**
 
@@ -44,12 +44,12 @@ Long spec files are easier to edit when the milestones are listed with their lin
 
 **Acceptance Criteria:**
 
-- [x] `scripts/tocmd <path.md>` prints one line per ATX heading in file order, from `#` through `######`, with the `#` markers and title text unchanged. It does not print non-heading lines. A missing path exits non-zero and prints nothing on success.
-- [x] `scripts/tocmd --lines <path.md>` prints the same headings with the 1-based line number first, then a single space, then the heading line exactly as it appears in the file.
-- [x] `scripts/tocmd <directory>` prints the table of contents of every `*.md` file in that directory, sorted by name. When more than one file is printed, each block starts with the file path on its own line and blocks are separated by one blank line. A single file in a directory, or one file path, prints headings only with no path label.
-- [x] `.claude/skills/refine/SKILL.md` tells the agent to run `scripts/tocmd` on a spec before editing it, and to use `--lines` when jumping to a milestone by line number.
-- [x] `.claude/skills/implement/SKILL.md` tells the agent to run `scripts/tocmd --lines` on the active spec when selecting or reviewing a milestone.
-- [x] The test supplies fixture markdown files and asserts both output shapes. It does not start Claude.
+- [x] sad-scripts-tocmd-path-md-prints-one: `scripts/tocmd <path.md>` prints one line per ATX heading in file order, from `#` through `######`, with the `#` markers and title text unchanged. It does not print non-heading lines. A missing path exits non-zero and prints nothing on success.
+- [x] happy-scripts-tocmd-lines-path-md-prints: `scripts/tocmd --lines <path.md>` prints the same headings with the 1-based line number first, then a single space, then the heading line exactly as it appears in the file.
+- [x] happy-scripts-tocmd-directory-prints-table-contents: `scripts/tocmd <directory>` prints the table of contents of every `*.md` file in that directory, sorted by name. When more than one file is printed, each block starts with the file path on its own line and blocks are separated by one blank line. A single file in a directory, or one file path, prints headings only with no path label.
+- [x] happy-claude-skills-refine-skill-md-tells: `.claude/skills/refine/SKILL.md` tells the agent to run `scripts/tocmd` on a spec before editing it, and to use `--lines` when jumping to a milestone by line number.
+- [x] happy-claude-skills-implement-skill-md-tells: `.claude/skills/implement/SKILL.md` tells the agent to run `scripts/tocmd --lines` on the active spec when selecting or reviewing a milestone.
+- [x] sad-test-supplies-fixture-markdown-files-asserts: The test supplies fixture markdown files and asserts both output shapes. It does not start Claude.
 
 **Implementation Details:**
 

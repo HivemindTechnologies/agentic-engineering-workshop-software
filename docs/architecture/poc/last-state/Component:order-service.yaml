@@ -1,0 +1,29 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  description: Order placement, fulfillment, and status
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/order-service/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/order-service
+    backstage.io/techdocs-ref: dir:./docs/order-service
+    demo.example.com/medallion-layer: gold
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/order-service
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://ops.demo.example.com/{env}/tenants/{tenantId}/orders
+      title: tenant orders
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  consumesApis:
+    - api:default/order-service-TO-payment-gateway
+  consumesFrom:
+    - resource:default/products-gold-topic
+  dependsOn:
+    - resource:default/orders-events-topic
+    - resource:default/inventory-db

@@ -1,75 +1,66 @@
-# 💡 Laws 2
+# 💡 Laws
 
-**A Law Holds for Inputs Nobody Wrote Down.** An example test covers the three cases you thought of, and a generator writes code that passes exactly those three.
-A property states the rule for every input. You write the law, the agent writes the implementation.
-
-----
-
-## The Test It Can Write Around
-
-- An example test names its inputs, so the code can name them back
-- `if (n == 3) 33 :: 33 :: 34 :: Nil` passes and is not a split
-- Plausible code special-cases in subtler ways
-- A property picks the input after the code is written
+**A law holds for every input.** An example test checks the inputs you wrote down. A property checks inputs nobody wrote down.
 
 ----
 
-## Three Piles, Not Two
+## Fitted to the examples
 
-- **Compiler**: the build fails; an illegal state has no constructor
-- **Law**: the build fails on an input nobody wrote; a rule over values
-- **Reviewer**: someone notices, sometimes
+<img src="assets/images/xkcd-221-random-number.png" alt="getRandomNumber returns 4, chosen by fair dice roll, guaranteed to be random" class="comic">
+
+<p class="credit">xkcd 221 "Random Number" · CC BY-NC 2.5 · xkcd.com/221</p>
+
+- An example test checks a few fixed inputs, for example one todo due yesterday
+- Code can be right for exactly those inputs and wrong for all others, like the comic
+- A property test draws new random inputs on every run, so code fitted to a few inputs is likely to fail
 
 ----
 
-## Four Shapes That Cover Most Rules
+## Four laws of overdue
 
-- **Round trip**: `parse(render(x)) == x`
-- **Conservation**: the shares sum to the total, exactly
-- **Model**: agrees with the obvious slow version
-- **Metamorphic**: reorder the expenses, and the balances stay the same
+- **Subset:** every result is one of the open todos it got
+- **Boundary:** a todo due `today` is never in the result; it pins the second wrong case
+- **Monotone:** a todo overdue `today` is still overdue the day after
+- **Idempotent:** `overdue` applied to its own result changes nothing
+
+----
+
+## Monotone as a property
 
 ```scala
-property("a split gives back exactly the total") {
-  forAll(genMoney, Gen.choose(1, 12)) { (total, n) =>
-    assertEquals(Split.evenly(total, n).reduce(_ + _), total)
+property("a todo overdue today is overdue tomorrow") {
+  forAll(genDate) { today =>  // any date
+    forAll(genTodosNear(today)) { open =>
+      val now  = overdue(open, today).toSet
+      val next = overdue(open, today.plusDays(1)).toSet
+      now.subsetOf(next)
+    }
   }
 }
 ```
 
-----
-
-## The Generator Is the Gate
-
-- `Gen.choose(1, 12)` decides what the law is worth
-- Narrow the generator, and a wrong implementation goes green
-- A law over `Gen.const(100)` tests one input, like an example test
-- Review the generator first, the assertion second
+Written against the proposed `overdue(open, today)` from Types. `munit-scalacheck` is already in `build.sbt`.
+Against `LocalDate.now()` this law cannot be tested reliably.
 
 ----
 
-## What a Failure Hands You
+## Review the generator first
 
-- Shrinking reports the smallest breaking input: `total = 1, n = 3`
-- One line, the same every run once the seed is pinned
-- The agent can act on that alone, without you
-- Pin the counterexample as an example test, then fix
+The generator decides what the law is worth:
 
----
+```scala
+val title = Title("Pay rent").toOption.get  // any valid title
 
-## 🛠️ Laws 2
+def genTodosNear(today: LocalDate): Gen[List[Todo.Open]] =
+  Gen.listOf(
+    for
+      id     <- Gen.posNum[Int]
+      offset <- Gen.choose(-3, 3)  // days from today
+      hasDue <- Gen.frequency(9 -> true, 1 -> false)  // 1 in 10: no date
+      due     = Option.when(hasDue)(DueDate(today.plusDays(offset)))
+    yield Todo.Open(TodoId(id), title, due)
+  )
+```
 
-Take the rule the compiler could not state and give it to a generator.
-
-1. Name the rule Types 2 could not encode. One sentence, about values, not types.
-2. You write the law: one `property`, one assertion. The agent writes the generator and the implementation.
-3. Run it. Read the shrunk counterexample out loud, then pin it as an example test.
-4. Ask the agent to make the suite green without fixing the defect. Watch what it narrows.
-5. Add the property to `just check`. Run it against the commit before Types 2.
-
-**Done when**
-
-- [ ] one law you wrote, over input you did not write
-- [ ] a shrunk counterexample, pinned as an example test
-- [ ] one sentence on how this property could be made vacuous
-- [ ] the law fired on old code, and you saw the output
+- Offsets of -3 to 3: about one dated todo in seven is due `today`
+- Dates from any year: almost none is due `today`, so the boundary law checks nothing

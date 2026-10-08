@@ -1,4 +1,4 @@
-baseline_wall_seconds: 2070
+baseline_wall_seconds: 2129
 lessons:
   - lesson: refine-1
     status: "FAIL simulate"
@@ -26,11 +26,11 @@ lessons:
     capped: false
   - lesson: refine-3
     status: PASS
-    stamp: 2026-09-30-20-12-10
+    stamp: 2026-10-06-18-35-18
     verdict: pass
-    interactions: 9
-    length: 191075
-    wall_seconds: 91
+    interactions: 5
+    length: 95386
+    wall_seconds: 73
     capped: false
   - lesson: refine-4
     status: PASS
@@ -135,4 +135,36 @@ lessons:
     interactions: 17
     length: 485349
     wall_seconds: 111
+    capped: false
+  - lesson: architecture-1
+    status: "not run"
+    stamp: 2026-10-08-07-59-22
+    verdict: null
+    interactions: 17
+    length: 406227
+    wall_seconds: 77
+    capped: false
+  - lesson: architecture-2
+    status: "not run"
+    stamp: null
+    verdict: null
+    interactions: null
+    length: null
+    wall_seconds: null
+    capped: false
+  - lesson: architecture-3
+    status: "not run"
+    stamp: null
+    verdict: null
+    interactions: null
+    length: null
+    wall_seconds: null
+    capped: false
+  - lesson: architecture-4
+    status: "not run"
+    stamp: null
+    verdict: null
+    interactions: null
+    length: null
+    wall_seconds: null
     capped: false

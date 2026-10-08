@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "levels": ["min", "base", "max"],
+  "defaults": {
+    "commit": "base",
+    "push": "max"
+  },
+  "env": {
+    "commit": "PRE_COMMIT_QUALITY",
+    "push": "PRE_PUSH_QUALITY"
+  },
+  "receipt": ".git/quality-receipt",
+  "gates": [
+    {
+      "id": "unit-tests",
+      "level": "min",
+      "type": "unit-tests",
+      "summary": "Fast unit tests (excludes test ids containing 'live')"
+    },
+    {
+      "id": "spec-check",
+      "level": "min",
+      "type": "spec-check",
+      "summary": "scripts/spec-check on every docs/specs/SPEC.*.md"
+    },
+    {
+      "id": "skill-check",
+      "level": "min",
+      "type": "argv",
+      "argv": ["scripts/skill-check"],
+      "summary": "Structural skill validation (Anthropic PDF / quick_validate basics) on .claude/skills/*/SKILL.md — always-on with min"
+    },
+    {
+      "id": "ambiguity-check",
+      "level": "base",
+      "type": "argv",
+      "argv": [
+        "scripts/ambiguity-check",
+        "workshop/JOURNEY.md",
+        "workshop/material",
+        "workshop/known-ambiguities.txt"
+      ],
+      "summary": "Known-ambiguities gate"
+    },
+    {
+      "id": "prompt-distance",
+      "level": "base",
+      "type": "prompt-distance",
+      "summary": "prompt-distance baseline check when baseline file exists"
+    },
+    {
+      "id": "lesson-status-smooth",
+      "level": "base",
+      "type": "argv",
+      "argv": ["scripts/lesson-status", "smooth", "workshop/results"],
+      "summary": "Smooth-journey check"
+    },
+    {
+      "id": "live-tests",
+      "level": "max",
+      "type": "live-tests",
+      "summary": "Live / integration-style unittest ids containing 'live'"
+    }
+  ]
+}

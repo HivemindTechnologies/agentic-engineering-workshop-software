@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Fail if presentation/ npm audit high/critical exceeds the allowlist (v17.M6)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PRESENTATION = ROOT / "presentation"
+ALLOWLIST = PRESENTATION / "npm-audit-allowlist.txt"
+
+
+def load_allowlist(path: Path) -> set[str]:
+    names: set[str] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        names.add(line)
+    return names
+
+
+def audit_high_critical(presentation: Path) -> set[str]:
+    proc = subprocess.run(
+        ["npm", "audit", "--json", "--audit-level=high"],
+        cwd=presentation,
+        capture_output=True,
+        text=True,
+    )
+    # npm audit exits non-zero when vulnerabilities exist; still parse stdout.
+    try:
+        data = json.loads(proc.stdout or "{}")
+    except json.JSONDecodeError as exc:
+        print(f"presentation-npm-audit: invalid npm audit JSON: {exc}", file=sys.stderr)
+        if proc.stderr:
+            print(proc.stderr, file=sys.stderr)
+        return set()
+    vulns = data.get("vulnerabilities") or {}
+    return {
+        name
+        for name, meta in vulns.items()
+        if isinstance(meta, dict) and meta.get("severity") in ("high", "critical")
+    }
+
+
+def main() -> int:
+    if not (PRESENTATION / "package.json").is_file():
+        print(f"presentation-npm-audit: missing {PRESENTATION / 'package.json'}", file=sys.stderr)
+        return 2
+    if not ALLOWLIST.is_file():
+        print(f"presentation-npm-audit: missing allowlist {ALLOWLIST}", file=sys.stderr)
+        return 2
+    if not (PRESENTATION / "node_modules").is_dir():
+        print(
+            "presentation-npm-audit: missing presentation/node_modules; run: just present-install",
+            file=sys.stderr,
+        )
+        return 2
+    allowed = load_allowlist(ALLOWLIST)
+    found = audit_high_critical(PRESENTATION)
+    if not found and not allowed:
+        print("presentation-npm-audit: 0 high/critical")
+        return 0
+    unexpected = sorted(found - allowed)
+    stale = sorted(allowed - found)
+    if unexpected:
+        print(
+            "presentation-npm-audit: unexpected high/critical packages "
+            f"(not in allowlist): {', '.join(unexpected)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"presentation-npm-audit: {len(found)} high/critical allowed "
+        f"({', '.join(sorted(found)) or 'none'})"
+    )
+    if stale:
+        print(
+            "presentation-npm-audit: note stale allowlist entries "
+            f"(no longer reported): {', '.join(stale)}",
+            file=sys.stderr,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

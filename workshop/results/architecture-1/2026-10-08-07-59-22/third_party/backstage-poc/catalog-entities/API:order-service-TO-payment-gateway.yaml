@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: order-service-TO-payment-gateway
+  description: Order service captures payment on checkout
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/order-service-TO-payment-gateway/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/order-service-TO-payment-gateway
+    backstage.io/techdocs-ref: dir:./docs/order-service-TO-payment-gateway
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/order-service-TO-payment-gateway
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  definition: |
+    openapi: 3.0.0
+    info:
+      title: Payment API
+      version: 1.0.0
+    paths:
+      /charges:
+        post:
+          summary: Charge an order

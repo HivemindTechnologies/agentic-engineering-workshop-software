@@ -37,7 +37,6 @@ class PresentationPortM1(unittest.TestCase):
             path = PRESENTATION / relative
             self.assertTrue(path.exists(), f"missing {relative}")
         self.assertFalse((PRESENTATION / "deck-infrastructure.md").exists())
-        self.assertFalse((PRESENTATION / "deck-software-part2.md").exists())
         self.assertTrue((PRESENTATION / ".bin" / "present").stat().st_mode & 0o111)
 
     def test_drawings_merged_into_docs_without_losing_sprouts(self):

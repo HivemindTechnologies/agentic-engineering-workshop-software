@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "language": "scala",
+  "source": "fixture",
+  "spots": [
+    {
+      "file": "todo/core/Title.scala",
+      "line": 12,
+      "kind": "statement",
+      "id": "todo/core/Title.scala:12:statement"
+    },
+    {
+      "file": "todo/core/Title.scala",
+      "line": 18,
+      "kind": "branch",
+      "id": "todo/core/Title.scala:18:branch"
+    }
+  ]
+}

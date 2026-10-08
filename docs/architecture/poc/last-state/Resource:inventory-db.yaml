@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: inventory-db
+  description: PostgreSQL database for stock and reservations (demo)
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/inventory-db/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/inventory-db
+    backstage.io/techdocs-ref: dir:./docs/inventory-db
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/inventory-db
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: database
+  owner: platform-team
+  system: ecommerce-platform

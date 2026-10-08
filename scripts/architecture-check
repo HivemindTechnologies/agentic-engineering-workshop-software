@@ -1,0 +1,465 @@
+#!/usr/bin/env python3
+"""Backstage catalog architecture-check (outer.v27).
+
+Deterministic macro-architecture gates on a catalog-entities tree:
+
+  scripts/architecture-check check [catalog-dir]
+  scripts/architecture-check write-last [catalog-dir] [--last DIR]
+  scripts/architecture-check diff [catalog-dir] [--last DIR] [--fail-on-drift]
+  scripts/architecture-check collect <desired> <baseline> [--out FILE]
+
+Default catalog-dir: third_party/backstage-poc/catalog-entities
+Default last-state: docs/architecture/poc/last-state/
+
+Does not start Claude or Backstage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import filecmp
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover - outer flake provides PyYAML
+    sys.stderr.write(
+        "architecture-check requires PyYAML (enter nix develop .#outer)\n"
+    )
+    raise SystemExit(2)
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CATALOG = ROOT / "third_party" / "backstage-poc" / "catalog-entities"
+DEFAULT_LAST = ROOT / "docs" / "architecture" / "poc" / "last-state"
+CATALOG_FILENAME = "catalog.yaml"
+
+RELATION_FIELDS = (
+    "consumesApis",
+    "providesApis",
+    "dependsOn",
+    "consumesFrom",
+    "producesTo",
+)
+
+
+@dataclass(frozen=True)
+class EntityRef:
+    kind: str
+    namespace: str
+    name: str
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.kind.lower(), self.namespace, self.name)
+
+    def as_string(self) -> str:
+        return f"{self.kind.lower()}:{self.namespace}/{self.name}"
+
+
+@dataclass
+class Entity:
+    path: Path
+    kind: str
+    namespace: str
+    name: str
+    relations: dict[str, list[str]] = field(default_factory=dict)
+    owner: str | None = None
+    system: str | None = None
+
+    @property
+    def ref(self) -> EntityRef:
+        return EntityRef(self.kind, self.namespace, self.name)
+
+    @property
+    def expected_basename(self) -> str:
+        return f"{self.kind}:{self.name}.yaml"
+
+
+def load_yaml(path: Path) -> dict:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path}: YAML parse error: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a YAML mapping")
+    return data
+
+
+def parse_entity(path: Path) -> Entity:
+    data = load_yaml(path)
+    kind = data.get("kind")
+    metadata = data.get("metadata") or {}
+    spec = data.get("spec") or {}
+    if not isinstance(kind, str) or not kind.strip():
+        raise ValueError(f"{path}: missing kind")
+    name = metadata.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError(f"{path}: missing metadata.name")
+    namespace = metadata.get("namespace") or "default"
+    if not isinstance(namespace, str) or not namespace.strip():
+        raise ValueError(f"{path}: bad metadata.namespace")
+    relations: dict[str, list[str]] = {}
+    for field_name in RELATION_FIELDS:
+        raw = spec.get(field_name)
+        if raw is None:
+            continue
+        if not isinstance(raw, list):
+            raise ValueError(f"{path}: spec.{field_name} must be a list")
+        refs: list[str] = []
+        for item in raw:
+            if not isinstance(item, str):
+                raise ValueError(f"{path}: spec.{field_name} entries must be strings")
+            refs.append(item.strip())
+        relations[field_name] = refs
+    owner = spec.get("owner")
+    system = spec.get("system")
+    return Entity(
+        path=path,
+        kind=kind.strip(),
+        namespace=namespace.strip(),
+        name=name.strip(),
+        relations=relations,
+        owner=owner.strip() if isinstance(owner, str) else None,
+        system=system.strip() if isinstance(system, str) else None,
+    )
+
+
+def list_entity_yaml_files(catalog_dir: Path) -> list[Path]:
+    return sorted(
+        p
+        for p in catalog_dir.glob("*.yaml")
+        if p.is_file() and p.name != CATALOG_FILENAME
+    )
+
+
+def load_targets(catalog_dir: Path) -> list[str]:
+    catalog_path = catalog_dir / CATALOG_FILENAME
+    if not catalog_path.is_file():
+        raise FileNotFoundError(f"missing {catalog_path}")
+    data = load_yaml(catalog_path)
+    if data.get("kind") != "Location":
+        raise ValueError(f"{catalog_path}: kind must be Location")
+    spec = data.get("spec") or {}
+    targets = spec.get("targets")
+    if not isinstance(targets, list) or not targets:
+        raise ValueError(f"{catalog_path}: spec.targets must be a non-empty list")
+    out: list[str] = []
+    for item in targets:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError(f"{catalog_path}: bad target {item!r}")
+        out.append(item.strip())
+    return out
+
+
+def target_to_path(catalog_dir: Path, target: str) -> Path:
+    rel = target[2:] if target.startswith("./") else target
+    return (catalog_dir / rel).resolve()
+
+
+def resolve_relation_ref(raw: str, default_namespace: str = "default") -> EntityRef | None:
+    """Parse api:default/name, resource:default/name, or kind:ns/name."""
+    text = raw.strip()
+    if not text:
+        return None
+    if ":" not in text:
+        return None
+    kind_part, _, rest = text.partition(":")
+    kind = kind_part.strip()
+    rest = rest.strip()
+    if not kind or not rest:
+        return None
+    if "/" in rest:
+        namespace, _, name = rest.partition("/")
+        namespace = namespace.strip() or default_namespace
+        name = name.strip()
+    else:
+        namespace = default_namespace
+        name = rest
+    if not name:
+        return None
+    # Backstage kinds for API/Component/Resource refs are title-cased in filenames
+    # but relation strings use lowercase kind prefixes.
+    kind_map = {
+        "api": "API",
+        "component": "Component",
+        "resource": "Resource",
+        "group": "Group",
+        "system": "System",
+        "user": "User",
+        "domain": "Domain",
+    }
+    kind_canonical = kind_map.get(kind.lower(), kind[0].upper() + kind[1:])
+    return EntityRef(kind_canonical, namespace, name)
+
+
+def check_catalog(catalog_dir: Path, *, check_relations: bool = True) -> list[str]:
+    errors: list[str] = []
+    catalog_dir = catalog_dir.resolve()
+    try:
+        targets = load_targets(catalog_dir)
+    except (OSError, ValueError, FileNotFoundError) as exc:
+        return [str(exc)]
+
+    target_paths: list[Path] = []
+    for target in targets:
+        path = target_to_path(catalog_dir, target)
+        if not path.is_file():
+            errors.append(f"missing target file: {target}")
+            continue
+        if path.parent.resolve() != catalog_dir:
+            errors.append(f"target escapes catalog root: {target}")
+            continue
+        target_paths.append(path)
+
+    listed = {p.resolve() for p in target_paths}
+    for orphan in list_entity_yaml_files(catalog_dir):
+        if orphan.resolve() not in listed:
+            errors.append(f"unlisted entity file (orphan): {orphan.name}")
+
+    entities: list[Entity] = []
+    for path in target_paths:
+        try:
+            entity = parse_entity(path)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            errors.append(str(exc))
+            continue
+        if path.name != entity.expected_basename:
+            errors.append(
+                f"filename correspondence failed: {path.name} "
+                f"should be {entity.expected_basename} "
+                f"(kind={entity.kind!r} metadata.name={entity.name!r})"
+            )
+        entities.append(entity)
+
+    seen: dict[tuple[str, str, str], Path] = {}
+    for entity in entities:
+        key = entity.ref.key
+        if key in seen:
+            errors.append(
+                f"duplicate inventory clash: {entity.ref.as_string()} "
+                f"in {seen[key].name} and {entity.path.name}"
+            )
+        else:
+            seen[key] = entity.path
+
+    if check_relations:
+        inventory = {e.ref.key: e for e in entities}
+        # Also index by name for owner/system bare names (Group/System).
+        by_name: dict[tuple[str, str], list[Entity]] = {}
+        for entity in entities:
+            by_name.setdefault((entity.kind.lower(), entity.name), []).append(entity)
+
+        for entity in entities:
+            for field_name, refs in entity.relations.items():
+                for raw in refs:
+                    ref = resolve_relation_ref(raw)
+                    if ref is None:
+                        errors.append(
+                            f"broken relation: {entity.ref.as_string()} "
+                            f"spec.{field_name} has unparsable ref {raw!r}"
+                        )
+                        continue
+                    if ref.key not in inventory:
+                        errors.append(
+                            f"broken relation: {entity.ref.as_string()} "
+                            f"spec.{field_name} -> {raw} "
+                            f"(no such entity in inventory)"
+                        )
+            if entity.owner:
+                owners = by_name.get(("group", entity.owner), [])
+                if not owners:
+                    # Allow component-owned-by name only when a Group exists.
+                    errors.append(
+                        f"broken relation: {entity.ref.as_string()} "
+                        f"spec.owner -> {entity.owner!r} "
+                        f"(no Group with that name)"
+                    )
+            if entity.system:
+                systems = by_name.get(("system", entity.system), [])
+                if not systems:
+                    errors.append(
+                        f"broken relation: {entity.ref.as_string()} "
+                        f"spec.system -> {entity.system!r} "
+                        f"(no System with that name)"
+                    )
+
+    return errors
+
+
+def write_last_state(catalog_dir: Path, last_dir: Path) -> None:
+    catalog_dir = catalog_dir.resolve()
+    if last_dir.exists():
+        shutil.rmtree(last_dir)
+    last_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(catalog_dir / CATALOG_FILENAME, last_dir / CATALOG_FILENAME)
+    for path in list_entity_yaml_files(catalog_dir):
+        shutil.copy2(path, last_dir / path.name)
+
+
+def diff_states(catalog_dir: Path, last_dir: Path) -> list[str]:
+    """Return human-readable drift lines (empty if identical inventory files)."""
+    catalog_dir = catalog_dir.resolve()
+    last_dir = last_dir.resolve()
+    if not last_dir.is_dir():
+        return [f"last state missing: {last_dir}"]
+
+    desired = {p.name for p in list_entity_yaml_files(catalog_dir)}
+    desired.add(CATALOG_FILENAME)
+    last = {p.name for p in list_entity_yaml_files(last_dir)}
+    if (last_dir / CATALOG_FILENAME).is_file():
+        last.add(CATALOG_FILENAME)
+
+    lines: list[str] = []
+    for name in sorted(desired - last):
+        lines.append(f"added: {name}")
+    for name in sorted(last - desired):
+        lines.append(f"removed: {name}")
+    for name in sorted(desired & last):
+        left = catalog_dir / name
+        right = last_dir / name
+        if not filecmp.cmp(left, right, shallow=False):
+            lines.append(f"changed: {name}")
+    return lines
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    catalog_dir = Path(args.catalog_dir)
+    errors = check_catalog(catalog_dir, check_relations=not args.skip_relations)
+    if errors:
+        for err in errors:
+            sys.stderr.write(f"{err}\n")
+        return 1
+    return 0
+
+
+def cmd_write_last(args: argparse.Namespace) -> int:
+    catalog_dir = Path(args.catalog_dir)
+    errors = check_catalog(catalog_dir, check_relations=not args.skip_relations)
+    if errors and not args.force:
+        for err in errors:
+            sys.stderr.write(f"{err}\n")
+        sys.stderr.write("refusing write-last on failing check (use --force)\n")
+        return 1
+    write_last_state(catalog_dir, Path(args.last))
+    print(f"wrote last state -> {args.last}")
+    return 0
+
+
+def cmd_diff(args: argparse.Namespace) -> int:
+    lines = diff_states(Path(args.catalog_dir), Path(args.last))
+    if not lines:
+        print("no drift")
+        return 0
+    for line in lines:
+        print(line)
+    if args.fail_on_drift:
+        return 1
+    return 0
+
+
+def cmd_collect(args: argparse.Namespace) -> int:
+    """Write desired-vs-baseline catalog changes for a simulate stamp."""
+    desired = Path(args.desired)
+    baseline = Path(args.baseline)
+    lines = diff_states(desired, baseline)
+    body = "no drift\n" if not lines else "".join(f"{line}\n" for line in lines)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(body, encoding="utf-8")
+        print(f"wrote {out}")
+    else:
+        sys.stdout.write(body)
+    # Still run architecture-check on desired when requested.
+    if args.check:
+        errors = check_catalog(desired, check_relations=True)
+        if errors:
+            for err in errors:
+                sys.stderr.write(f"{err}\n")
+            return 1
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    check = sub.add_parser("check", help="uniqueness, filename, relations")
+    check.add_argument(
+        "catalog_dir",
+        nargs="?",
+        default=str(DEFAULT_CATALOG),
+        help=f"catalog root (default: {DEFAULT_CATALOG})",
+    )
+    check.add_argument(
+        "--skip-relations",
+        action="store_true",
+        help="only uniqueness + filename (M1 slice)",
+    )
+    check.set_defaults(func=cmd_check)
+
+    write_last = sub.add_parser("write-last", help="snapshot desired -> last state")
+    write_last.add_argument(
+        "catalog_dir",
+        nargs="?",
+        default=str(DEFAULT_CATALOG),
+    )
+    write_last.add_argument(
+        "--last",
+        default=str(DEFAULT_LAST),
+        help=f"last-state directory (default: {DEFAULT_LAST})",
+    )
+    write_last.add_argument(
+        "--force",
+        action="store_true",
+        help="write even if check fails",
+    )
+    write_last.add_argument("--skip-relations", action="store_true")
+    write_last.set_defaults(func=cmd_write_last)
+
+    diff = sub.add_parser("diff", help="diff desired vs last state")
+    diff.add_argument(
+        "catalog_dir",
+        nargs="?",
+        default=str(DEFAULT_CATALOG),
+    )
+    diff.add_argument("--last", default=str(DEFAULT_LAST))
+    diff.add_argument(
+        "--fail-on-drift",
+        action="store_true",
+        help="exit 1 when desired differs from last",
+    )
+    diff.set_defaults(func=cmd_diff)
+
+    collect = sub.add_parser(
+        "collect",
+        help="write catalog change report (desired vs baseline fixture)",
+    )
+    collect.add_argument("desired", help="resulting catalog directory")
+    collect.add_argument("baseline", help="starting fixture / last-state directory")
+    collect.add_argument(
+        "--out",
+        default="",
+        help="write report to this file (default: stdout)",
+    )
+    collect.add_argument(
+        "--check",
+        action="store_true",
+        help="also run architecture-check on the desired tree",
+    )
+    collect.set_defaults(func=cmd_collect)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

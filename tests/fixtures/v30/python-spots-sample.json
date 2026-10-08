@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "language": "python",
+  "source": "fixture",
+  "spots": [
+    {
+      "file": "scripts/uncovered_spots.py",
+      "line": 1,
+      "kind": "statement",
+      "id": "scripts/uncovered_spots.py:1:statement"
+    },
+    {
+      "file": "scripts/uncovered_spots.py",
+      "line": 2,
+      "kind": "statement",
+      "id": "scripts/uncovered_spots.py:2:statement"
+    }
+  ]
+}

@@ -165,41 +165,21 @@ def extract_prepare(body: str, lesson_id: str) -> str:
     return f"```sh\njust prepare {lesson_id}\njust claude\n```"
 
 
-def extract_measures(heading: str, body: str) -> str:
-    lines = []
-    prefix = body.split("*WORKTREE*")[0] if "*WORKTREE*" in body else body
-    for line in prefix.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("Minimum Runtime:"):
-            lines.append(f"- {stripped}")
-        elif stripped.startswith("Last Token Usage:"):
-            lines.append(f"- {stripped}")
-        else:
-            link = re.match(r"^\[([^\]]+)\]\(([^)]+)\)\s*$", stripped)
-            if link:
-                # Show the path in plain text — participants should not need to hover.
-                lines.append(f"- {link.group(1)}: `{link.group(2)}`")
-    if "last:" in heading.lower() and not any("Runtime" in item for item in lines):
-        mark = heading.split("(last:", 1)[-1].rstrip(")")
-        if mark and mark != heading:
-            lines.insert(0, f"- Last mark:{mark}")
-    if not lines:
-        return "_No runtime / token measures on this JOURNEY heading yet._"
-    return "**Last run**\n\n" + "\n".join(lines)
-
-
 def wrap_prompt_text(text: str, width: int = 72) -> str:
     """Soft-wrap long prompt lines so the fence matches refine1 slide style.
 
     Applies per line so multi-paragraph prompts (e.g. refine-1a) still wrap
     each long paragraph instead of staying one horizontal scroll.
+
+    A `just <recipe> --flag ...` invocation is one unbreakable token: split
+    after `just`, a slide shows `check-redundancies` as if it were a command.
     """
     out: list[str] = []
     for line in text.splitlines():
         if not line.strip() or len(line) <= width:
             out.append(line)
             continue
-        words = line.split()
+        words = re.findall(r"just \S+(?: --\S+)*|\S+", line)
         current = ""
         for word in words:
             candidate = word if not current else f"{current} {word}"
@@ -301,7 +281,6 @@ def render_steckbrief(
         "LESSON": lesson_id,
         "TITLE": title,
         "INTRO_SUFFIX": f" {intro}" if intro else "",
-        "MEASURES": extract_measures(heading, body),
         "PREPARE": extract_prepare(body, lesson_id),
         "WORKTREE": worktree,
         "PROMPT_AND_OBS": render_prompt_and_obs(name, num, prompt, extract_observations(body)),

@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: data-lake
+  description: Streaming medallion (bronze/silver/gold) product lake feeding the ecommerce platform
+spec:
+  owner: platform-team
+

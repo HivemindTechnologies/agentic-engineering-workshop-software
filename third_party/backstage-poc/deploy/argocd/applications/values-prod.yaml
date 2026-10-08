@@ -1,0 +1,11 @@
+# Production overrides (demo placeholders).
+
+backstage:
+  backend:
+    baseUrl: https://backstage.prod.example.com
+  app:
+    baseUrl: https://backstage.prod.example.com
+  cors:
+    origin: https://backstage.prod.example.com
+
+host: backstage.prod.example.com

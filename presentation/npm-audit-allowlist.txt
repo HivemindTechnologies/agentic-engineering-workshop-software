@@ -1,0 +1,15 @@
+# Accepted high/critical npm audit package names for presentation/.
+# One package name per line. Lines starting with # are comments.
+# Upstream: reveal-md 6.1.4 / decktape 3.16.1 — clearing these without
+# `npm audit fix --force` (reveal-md major downgrade) is not available yet.
+# Revisit when reveal-md or decktape ship patched puppeteer trees.
+@puppeteer/browsers
+basic-ftp
+decktape
+extract-zip
+get-uri
+pac-proxy-agent
+proxy-agent
+puppeteer
+puppeteer-core
+reveal-md

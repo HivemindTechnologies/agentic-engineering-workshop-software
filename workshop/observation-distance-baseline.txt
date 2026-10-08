@@ -12,4 +12,10 @@ quality-gates-1 previous=+0.4801 next=+0.1591
 refine-7     previous=+0.1591 next=+0.4043
 quality-gates-2 previous=+0.4043 next=+0.4654
 skills-1     previous=+0.4654 next=+0.5757
-skills-2     previous=+0.5757 next= absent
+skills-2     previous=+0.5757 next=+0.6286
+quality-gates-3 previous=+0.6286 next=+0.2140
+quality-gates-4 previous=+0.2140 next=+0.1345
+architecture-1 previous=+0.1345 next=-0.0208
+architecture-2 previous=-0.0208 next=+0.1479
+architecture-3 previous=+0.1479 next=+0.4372
+architecture-4 previous=+0.4372 next= absent

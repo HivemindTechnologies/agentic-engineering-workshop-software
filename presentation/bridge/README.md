@@ -47,3 +47,44 @@ preserves that region unless you pass `--overwrite` to `presentation-bridge`.
 
 Skills: `.claude/skills/steckbrief/SKILL.md`, `.claude/skills/deck-smoothness/SKILL.md`.
 Mechanical gate: `just present-check-smooth`.
+
+## Template directives (outer.v24.M1a)
+
+Registry: every `presentation/bridge/<name>.md` (except `bindings` / README).
+At assemble time, `build-deck` expands HTML comments of the form:
+
+```html
+<!-- @steckbrief(lesson=refine-1) -->
+<!-- @steckbrief(lesson=refine-1, name=Refine, exercise=lesson-refine1) -->
+```
+
+The token after `@` is the template stem. `@steckbrief` fills `steckbrief.md` from
+`workshop/JOURNEY.md` (same shape as `presentation-bridge`). Other templates use
+`{{KEY}}` / `{{key}}` substitution from the argument list. Bindings + generated
+`lesson-*.md` files keep working; directives are an alternate call site.
+
+## Slide kind metadata (outer.v24.M1b)
+
+Headings may be free text. Put the contract in a comment near the top:
+
+```html
+<!-- slide: kind=listen -->
+# Any title you like
+```
+
+Kinds: `listen` (agenda 💡), `work` (🏝️), `discuss` (💬). Aliases: `theory`→listen,
+`journey`/`steckbrief`/`exercise`→work. If the comment is missing, the old
+`# 💡` / `# 🏝️` first-line rules still apply. Drawing slides stay `# Title` +
+`<img class="drawing">` with no exercise.
+
+## Include directive (outer.v24.M1c)
+
+Inline another file relative to `presentation/`:
+
+```html
+<!-- @include(path=snippets/v24-compose-marker.md) -->
+<!-- @include(lesson=harness1) -->
+```
+
+Max nesting depth is 4. Cycles and missing paths fail assemble. Includes are
+expanded whenever `build-deck` reads a lesson or spine fragment.

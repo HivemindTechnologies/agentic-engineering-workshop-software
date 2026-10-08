@@ -1,0 +1,8 @@
+# Local director convenience — copy to .envrc (gitignored) and run: direnv allow
+#
+# Official shared entry remains: nix develop .#outer
+# Needs nix-direnv: https://github.com/nix-community/nix-direnv
+#
+# use flake loads shellHook (HIVEMIND_SHELL=outer, Nix bash on PATH).
+
+use flake .#outer

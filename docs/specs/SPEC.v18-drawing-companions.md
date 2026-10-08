@@ -20,10 +20,10 @@ Pin the pairing, frontmatter, and section shape so generate/check/skill all agre
 
 **Acceptance Criteria:**
 
-- [x] Every companion path is exactly `docs/drawings/<stem>.md` for drawing `docs/drawings/<stem>.excalidraw` (same directory, same stem; not under `output/`).
-- [x] Each companion has YAML frontmatter that records at least: the drawing basename (or relative path), the source checksum, and a generation marker (timestamp and/or tool id). Field names are pinned in Implementation Details.
-- [x] The companion body has a clearly delimited **generated** summary region and a clearly delimited **curated ideas** region (heading names or HTML comment markers pinned). A documented rule states that reinterpret updates only the generated region by default.
-- [x] A small fixture or unit test asserts: given a fixture drawing + companion, checksum mismatch is detectable as stale; matching checksum is not stale; wrong stem pairing fails the contract check. It does not start Claude.
+- [x] happy-companion-path-exactly-docs-drawings-stem: Every companion path is exactly `docs/drawings/<stem>.md` for drawing `docs/drawings/<stem>.excalidraw` (same directory, same stem; not under `output/`).
+- [x] happy-companion-yaml-frontmatter-records-least-drawing: Each companion has YAML frontmatter that records at least: the drawing basename (or relative path), the source checksum, and a generation marker (timestamp and/or tool id). Field names are pinned in Implementation Details.
+- [x] happy-companion-body-clearly-delimited-generated-summary: The companion body has a clearly delimited **generated** summary region and a clearly delimited **curated ideas** region (heading names or HTML comment markers pinned). A documented rule states that reinterpret updates only the generated region by default.
+- [x] sad-small-fixture-unit-test-asserts-given: A small fixture or unit test asserts: given a fixture drawing + companion, checksum mismatch is detectable as stale; matching checksum is not stale; wrong stem pairing fails the contract check. It does not start Claude.
 
 **Implementation Details:**
 
@@ -38,9 +38,9 @@ Directors need a deterministic outer path to bootstrap companions once and to se
 
 **Acceptance Criteria:**
 
-- [x] A script and/or `just` recipe (names pinned) can **create companions only where missing** for every `docs/drawings/*.excalidraw`, writing a valid M1-shaped file whose source checksum matches the drawing at write time. Existing companions are left untouched by the default “generate missing” path.
-- [x] A status/check path (same tool with a flag, or a sibling recipe—pinned) lists **missing** and **stale** companions and exits non-zero when any are found (or prints a clear board and exits non-zero only with an explicit `--fail` / check mode—behavior pinned). It does not rewrite files.
-- [x] Default generate-missing may leave a stub/placeholder summary when no LLM is available (allowed and documented); full prose interpretation is owned by M3. The test covers missing→create, “do not overwrite existing,” and stale detection on a fixture tree. It does not start Claude. Root `flake.nix` stays untouched.
+- [x] sad-script-recipe-names-pinned-create-companions: A script and/or `just` recipe (names pinned) can **create companions only where missing** for every `docs/drawings/*.excalidraw`, writing a valid M1-shaped file whose source checksum matches the drawing at write time. Existing companions are left untouched by the default “generate missing” path.
+- [x] sad-status-check-path-tool-flag-sibling: A status/check path (same tool with a flag, or a sibling recipe—pinned) lists **missing** and **stale** companions and exits non-zero when any are found (or prints a clear board and exits non-zero only with an explicit `--fail` / check mode—behavior pinned). It does not rewrite files.
+- [x] sad-default-generate-missing-leave-stub-placeholder: Default generate-missing may leave a stub/placeholder summary when no LLM is available (allowed and documented); full prose interpretation is owned by M3. The test covers missing→create, “do not overwrite existing,” and stale detection on a fixture tree. It does not start Claude. Root `flake.nix` stays untouched.
 
 **Implementation Details:**
 
@@ -55,10 +55,10 @@ The outer shell gets a Claude skill that turns a drawing into (or refreshes) its
 
 **Acceptance Criteria:**
 
-- [x] A Claude skill lives under `.claude/skills/` (path pinned) whose description triggers on drawing / excalidraw / companion / interpret / reinterpret / “what does this drawing show” language.
-- [x] The skill workflow: (1) read the named `.excalidraw` (and existing companion if any), (2) write or refresh the **generated** summary so it describes what the drawing shows, (3) set/update the source checksum to the current drawing bytes, (4) **preserve** the curated-ideas region unless the user explicitly asks to clear or replace it, (5) support an explicit **reinterpret** path when the companion is stale or the user wants a fresh reading.
-- [x] The skill documents how to **add the user’s own ideas** into the curated region (append/edit) without requiring a full regenerate, and how checksum/status from M2 relates to “this prose may be out of date.”
-- [x] The test asserts skill file presence, required workflow phrases (checksum, preserve curated ideas, reinterpret), and that it references the M1 path/contract. It does not start a live Claude session in CI.
+- [x] happy-claude-skill-lives-claude-skills-path: A Claude skill lives under `.claude/skills/` (path pinned) whose description triggers on drawing / excalidraw / companion / interpret / reinterpret / “what does this drawing show” language.
+- [x] happy-skill-workflow-read-named-excalidraw-existing: The skill workflow: (1) read the named `.excalidraw` (and existing companion if any), (2) write or refresh the **generated** summary so it describes what the drawing shows, (3) set/update the source checksum to the current drawing bytes, (4) **preserve** the curated-ideas region unless the user explicitly asks to clear or replace it, (5) support an explicit **reinterpret** path when the companion is stale or the user wants a fresh reading.
+- [x] sad-skill-documents-how-add-user-ideas: The skill documents how to **add the user’s own ideas** into the curated region (append/edit) without requiring a full regenerate, and how checksum/status from M2 relates to “this prose may be out of date.”
+- [x] sad-test-asserts-skill-file-presence-required: The test asserts skill file presence, required workflow phrases (checksum, preserve curated ideas, reinterpret), and that it references the M1 path/contract. It does not start a live Claude session in CI.
 
 **Implementation Details:**
 

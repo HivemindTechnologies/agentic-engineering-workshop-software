@@ -1,5 +1,7 @@
 .cache/
 .direnv/
+# Personal direnv entry (see .envrc.example). Do not commit.
+.envrc
 __pycache__/
 target/
 project/target/
@@ -30,3 +32,14 @@ presentation/node_modules/
 presentation/.build/
 presentation/dist/
 presentation/*.pdf
+
+# Vendored Backstage POC (v20) — install locally, do not commit deps.
+third_party/backstage-poc/**/node_modules/
+third_party/backstage-poc/**/dist/
+third_party/backstage-poc/**/.yarn/cache/
+
+# v28 concurrency probe markers (only written under V28_PROBE_DIR; ignore if spilled)
+/a-start
+/a-end
+/b-start
+/b-end

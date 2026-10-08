@@ -1,0 +1,11 @@
+# Staging overrides (demo placeholders).
+
+backstage:
+  backend:
+    baseUrl: https://backstage.staging.example.com
+  app:
+    baseUrl: https://backstage.staging.example.com
+  cors:
+    origin: https://backstage.staging.example.com
+
+host: backstage.staging.example.com

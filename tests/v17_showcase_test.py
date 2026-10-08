@@ -173,6 +173,12 @@ class ShowcaseM5(unittest.TestCase):
             patched_path = bin_dir / "build-deck"
             patched_path.write_text(patched, encoding="utf-8")
             patched_path.chmod(0o755)
+            # v24: build-deck imports sibling directives.py
+            directives_src = BUILD_DECK.parent / "directives.py"
+            if directives_src.is_file():
+                (bin_dir / "directives.py").write_text(
+                    directives_src.read_text(encoding="utf-8"), encoding="utf-8"
+                )
             (fake_pres / "deck-software-part1.md").write_text(
                 textwrap.dedent(
                     """\

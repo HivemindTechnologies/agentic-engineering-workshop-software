@@ -6,14 +6,6 @@
 <!-- backing-lesson: refine-5 -->
 <!-- steckbrief:generated -->
 
-**Last run**
-
-- Minimum Runtime: 01:26
-- Last Token Usage: 206.5k
-- Results: `workshop/results/refine-5/2026-09-29-02-35-41`
-- Material: `workshop/material/refine-5/`
-- develop: `develop/`
-
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`
      unless you pass `--overwrite`. Keep slide separators (`----` / `---`)

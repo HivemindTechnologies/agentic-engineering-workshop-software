@@ -12,11 +12,11 @@ A comparison needs more than one tree. That need is not a property of the lesson
 
 **Acceptance Criteria:**
 
-- [x] `just validate <lesson>` writes a new cutoff for that lesson, prepares it, runs the participant once, judges the trees at or after that cutoff, and prints one status line. One tree is enough to judge. The two-tree minimum in v3.M2 does not apply to this command.
-- [x] `just validate` with no lesson does that for every lesson in journey order and prints a line after each lesson. A lesson that did not work does not stop the rest. The command exits non-zero after the last line when any lesson did not work.
-- [x] The participant's working directory is `develop/`. From inside the run, `workshop/` and the outer Git history are not readable. The run is given that lesson's fenced block under `*PROMPT TO TEST*`. Tool uses are in `session.jsonl`.
-- [x] With no `max`, the participant receives one prompt and stdin closes, as in v2.M3. `max=<n>` is the cap defined in M5.
-- [x] A lesson with no expected paths prints `not run` and does not start Claude. `just validate refine-1a` does not prepare or simulate `refine-1`.
+- [x] sad-validate-lesson-writes-new-cutoff-lesson: `just validate <lesson>` writes a new cutoff for that lesson, prepares it, runs the participant once, judges the trees at or after that cutoff, and prints one status line. One tree is enough to judge. The two-tree minimum in v3.M2 does not apply to this command.
+- [x] sad-validate-lesson-lesson-journey-order-prints: `just validate` with no lesson does that for every lesson in journey order and prints a line after each lesson. A lesson that did not work does not stop the rest. The command exits non-zero after the last line when any lesson did not work.
+- [x] happy-participant-working-directory-develop-inside-run: The participant's working directory is `develop/`. From inside the run, `workshop/` and the outer Git history are not readable. The run is given that lesson's fenced block under `*PROMPT TO TEST*`. Tool uses are in `session.jsonl`.
+- [x] happy-max-participant-receives-one-prompt-stdin: With no `max`, the participant receives one prompt and stdin closes, as in v2.M3. `max=<n>` is the cap defined in M5.
+- [x] sad-lesson-expected-paths-prints-run-start: A lesson with no expected paths prints `not run` and does not start Claude. `just validate refine-1a` does not prepare or simulate `refine-1`.
 
 **Implementation Details:**
 
@@ -31,11 +31,11 @@ Both numbers are read from a stamp directory that already exists. Nothing in thi
 
 **Acceptance Criteria:**
 
-- [x] `interactions` is the `num_turns` field of the last `type=result` event in `session.jsonl`. When `num_turns` is absent, it is the count of `type=assistant` events.
-- [x] `length` is the sum of `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, and `cache_read_input_tokens` on that result event. When that usage object is absent, the value is `absent`. It is never stored as zero in place of a missing object.
-- [x] A run that stopped because `max` was reached before the expected paths existed records `capped=yes`. Any other run omits `capped`.
-- [x] The same session log produces the same three values on a second read.
-- [x] A fixture log with a known `num_turns` and usage object yields those numbers, and a fixture with no usage object yields `length=absent`.
+- [x] sad-interactions-num-turns-field-last-type: `interactions` is the `num_turns` field of the last `type=result` event in `session.jsonl`. When `num_turns` is absent, it is the count of `type=assistant` events.
+- [x] sad-length-sum-input-tokens-output-tokens: `length` is the sum of `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, and `cache_read_input_tokens` on that result event. When that usage object is absent, the value is `absent`. It is never stored as zero in place of a missing object.
+- [x] happy-run-stopped-because-max-reached-expected: A run that stopped because `max` was reached before the expected paths existed records `capped=yes`. Any other run omits `capped`.
+- [x] happy-session-log-produces-three-values-second: The same session log produces the same three values on a second read.
+- [x] sad-fixture-log-known-num-turns-usage: A fixture log with a known `num_turns` and usage object yields those numbers, and a fixture with no usage object yields `length=absent`.
 
 **Implementation Details:**
 
@@ -48,11 +48,11 @@ One line per lesson. The verdict is whether the item worked. The measures are pr
 
 **Acceptance Criteria:**
 
-- [x] The line is the lesson name, then the verdict word, then `interactions=` and `length=`. A capped run adds `capped=yes` at the end. Example shape: `refine-1 PASS interactions=4 length=12043`.
-- [x] The verdict word is `PASS` when the newest in-range judgement contains a line `verdict: pass`, `FAIL judge` when the judgement is missing that line or contains `verdict: fail`, `FAIL simulate` when an expected path is missing, and `not run` when the lesson was not started.
-- [x] When a trace exists, `interactions` and `length` are present on a `FAIL` line and on a `not run` line that still has a stamp. They are omitted only when the lesson has no `session.jsonl` at or after the cutoff.
-- [x] The prompt given to the judge includes, per tree, that tree's `interactions` and `length`. A `JUDGE.md` that never mentions them still produces a line that shows them.
-- [x] `just summary` prints these lines from the trees on disk and does not start Claude. `just validate` prints the same shape of line for each lesson it ran.
+- [x] happy-line-lesson-name-verdict-word-interactions: The line is the lesson name, then the verdict word, then `interactions=` and `length=`. A capped run adds `capped=yes` at the end. Example shape: `refine-1 PASS interactions=4 length=12043`.
+- [x] sad-verdict-word-pass-newest-range-judgement: The verdict word is `PASS` when the newest in-range judgement contains a line `verdict: pass`, `FAIL judge` when the judgement is missing that line or contains `verdict: fail`, `FAIL simulate` when an expected path is missing, and `not run` when the lesson was not started.
+- [x] sad-trace-exists-interactions-length-present-fail: When a trace exists, `interactions` and `length` are present on a `FAIL` line and on a `not run` line that still has a stamp. They are omitted only when the lesson has no `session.jsonl` at or after the cutoff.
+- [x] happy-prompt-given-judge-includes-per-tree: The prompt given to the judge includes, per tree, that tree's `interactions` and `length`. A `JUDGE.md` that never mentions them still produces a line that shows them.
+- [x] sad-summary-prints-these-lines-trees-disk: `just summary` prints these lines from the trees on disk and does not start Claude. `just validate` prints the same shape of line for each lesson it ran.
 
 **Implementation Details:**
 
@@ -68,12 +68,12 @@ The result trees, the cutoff, and the judgement are gathered in the outer reposi
 
 **Acceptance Criteria:**
 
-- [x] `.claude/agents/participant.md` exists in the harness. Its frontmatter sets `name: participant` and a `description`. The body is the system prompt.
-- [x] The body tells the agent to execute the lesson prompt it is given, to follow the recommendations in that same text, and to finish that work in the working directory.
-- [x] The body does not tell the agent to open `workshop/`, `workshop/results/`, a judgement, or the outer Git history, and it does not tell the agent to write `verdict: pass` or `verdict: fail`.
-- [x] Before Claude starts, the harness copies that file to `develop/.claude/agents/participant.md`. The sandbox cannot read the outer `.claude/`. The session runs as `participant` with working directory `develop/`.
-- [x] The message is the lesson section that was passed in: the prompt and the expected observations written in that section. It is not a path under `workshop/`.
-- [x] `permissionMode` is `bypassPermissions`. A scripted run has no approval surface, so `acceptEdits` denies `sbt` and `git`. nono remains the sandbox. The agent file does not set its own `maxTurns`. The cap is the harness `max` in M5.
+- [x] happy-claude-agents-participant-md-exists-harness: `.claude/agents/participant.md` exists in the harness. Its frontmatter sets `name: participant` and a `description`. The body is the system prompt.
+- [x] happy-body-tells-agent-execute-lesson-prompt: The body tells the agent to execute the lesson prompt it is given, to follow the recommendations in that same text, and to finish that work in the working directory.
+- [x] sad-body-tell-agent-open-workshop-workshop: The body does not tell the agent to open `workshop/`, `workshop/results/`, a judgement, or the outer Git history, and it does not tell the agent to write `verdict: pass` or `verdict: fail`.
+- [x] sad-claude-starts-harness-copies-file-develop: Before Claude starts, the harness copies that file to `develop/.claude/agents/participant.md`. The sandbox cannot read the outer `.claude/`. The session runs as `participant` with working directory `develop/`.
+- [x] happy-message-lesson-section-passed-prompt-expected: The message is the lesson section that was passed in: the prompt and the expected observations written in that section. It is not a path under `workshop/`.
+- [x] sad-permissionmode-bypasspermissions-scripted-run-approval-surface: `permissionMode` is `bypassPermissions`. A scripted run has no approval surface, so `acceptEdits` denies `sbt` and `git`. nono remains the sandbox. The agent file does not set its own `maxTurns`. The cap is the harness `max` in M5.
 
 **Implementation Details:**
 
@@ -86,11 +86,11 @@ v2.M3 records one user message and then closes stdin. The stdout stream of that 
 
 **Acceptance Criteria:**
 
-- [x] A run with no `max` is unchanged from v2.M3: one user message, stdin closed, one `session.jsonl`.
-- [x] A run with `max=<n>` keeps that process open. Each further prompt is another user message on the same stdin. Stdin closes after the expected paths exist, or after n user messages have been sent, whichever comes first. The next message is not sent.
-- [x] Every event of that process is appended to the one `session.jsonl` for the stamp. A second process is not started for a follow-up inside the same run.
-- [x] M2 reads that file. A session that sent three user messages reports `interactions` from that log, not from a single-message log.
-- [x] `just validate <lesson>` is still one session per lesson. The messages inside it are the requests from this milestone.
+- [x] happy-run-max-unchanged-v2-m3-one: A run with no `max` is unchanged from v2.M3: one user message, stdin closed, one `session.jsonl`.
+- [x] happy-run-max-keeps-process-open-further: A run with `max=<n>` keeps that process open. Each further prompt is another user message on the same stdin. Stdin closes after the expected paths exist, or after n user messages have been sent, whichever comes first. The next message is not sent.
+- [x] happy-event-process-appended-one-session-jsonl: Every event of that process is appended to the one `session.jsonl` for the stamp. A second process is not started for a follow-up inside the same run.
+- [x] happy-m2-reads-file-session-sent-three: M2 reads that file. A session that sent three user messages reports `interactions` from that log, not from a single-message log.
+- [x] happy-validate-lesson-still-one-session-per: `just validate <lesson>` is still one session per lesson. The messages inside it are the requests from this milestone.
 
 **Implementation Details:**
 
@@ -104,14 +104,14 @@ M1 and M5 call the session cap `max`. That name is the depth of one fork: how ma
 
 **Acceptance Criteria:**
 
-- [x] `depth=<n>` is the cap M5 called `max=<n>`. `just simulate <lesson> depth=2` allows two user messages in that one session. With no `depth`, the session is one user message and then stdin closes.
-- [x] `max=<n>` exits non-zero before Claude starts and tells the caller to use `depth=`.
-- [x] `forks` is a parameter of `just validate`, not of `just simulate`. Omitting it, and `forks=1`, run one fork in `develop/`. `just simulate` rejects `forks=`.
-- [x] `just validate <lesson> forks=2 depth=3` runs two forks, the second starting only after the first has finished. Each fork has its own stamp directory and its own `session.jsonl`. Each fork allows at most 3 user messages. The second fork starts from the prepared tree, so a file written by the first fork is not already present.
-- [x] The journey does not record a fork count for a lesson. The same lesson with no `forks` still produces one tree.
-- [x] When `forks` is greater than 1, the judge in that validate requires that many in-range trees. `forks=1` keeps the one-tree judge from M1.
-- [x] The status line stays the M3 line. Its `interactions` and `length` are still taken from the newest in-range session. The other forks are trees the judge receives, not extra numbers on the line.
-- [x] Two forks that resolve to the same stamp directory fail before the second fork writes. The first fork's tree is left in place.
+- [x] happy-depth-cap-m5-called-max-simulate: `depth=<n>` is the cap M5 called `max=<n>`. `just simulate <lesson> depth=2` allows two user messages in that one session. With no `depth`, the session is one user message and then stdin closes.
+- [x] happy-max-exits-non-zero-claude-starts: `max=<n>` exits non-zero before Claude starts and tells the caller to use `depth=`.
+- [x] sad-forks-parameter-validate-simulate-omitting-forks: `forks` is a parameter of `just validate`, not of `just simulate`. Omitting it, and `forks=1`, run one fork in `develop/`. `just simulate` rejects `forks=`.
+- [x] happy-validate-lesson-forks-depth-runs-two: `just validate <lesson> forks=2 depth=3` runs two forks, the second starting only after the first has finished. Each fork has its own stamp directory and its own `session.jsonl`. Each fork allows at most 3 user messages. The second fork starts from the prepared tree, so a file written by the first fork is not already present.
+- [x] sad-journey-record-fork-count-lesson-lesson: The journey does not record a fork count for a lesson. The same lesson with no `forks` still produces one tree.
+- [x] happy-forks-greater-judge-validate-requires-many: When `forks` is greater than 1, the judge in that validate requires that many in-range trees. `forks=1` keeps the one-tree judge from M1.
+- [x] happy-status-line-stays-m3-line-interactions: The status line stays the M3 line. Its `interactions` and `length` are still taken from the newest in-range session. The other forks are trees the judge receives, not extra numbers on the line.
+- [x] sad-two-forks-resolve-stamp-directory-fail: Two forks that resolve to the same stamp directory fail before the second fork writes. The first fork's tree is left in place.
 
 **Implementation Details:**
 
@@ -128,11 +128,11 @@ M6 already produces the trees a comparison needs, one after another. Overlap is 
 
 **Acceptance Criteria:**
 
-- [x] `just prove-parallel <lesson>` is a separate command. It starts two participant processes whose lifetimes overlap. `just validate` after this milestone still runs forks one after another.
-- [x] Each process has its own working directory and its own Claude config directory. Neither working directory is the other's, and neither is the shared `develop/` of a `forks=1` run.
-- [x] A test with two fake processes, and no Claude, writes two session logs in two stamp directories. A file created by one process is absent from the other process's directory. The command prints `PASS parallel` for that pair.
-- [x] The command prints `FAIL parallel` and exits non-zero when a process fails to start, when the two working directories are the same path, or when both logs would be written into one stamp directory. The first log that was written is kept.
-- [x] One live run of the command is the proof that Claude and nono can overlap. Its `PASS parallel` or `FAIL parallel` line is kept under `workshop/results/<lesson>/`. The automated test does not call Claude.
+- [x] happy-prove-parallel-lesson-separate-command-starts: `just prove-parallel <lesson>` is a separate command. It starts two participant processes whose lifetimes overlap. `just validate` after this milestone still runs forks one after another.
+- [x] happy-process-working-directory-claude-config-directory: Each process has its own working directory and its own Claude config directory. Neither working directory is the other's, and neither is the shared `develop/` of a `forks=1` run.
+- [x] sad-test-two-fake-processes-claude-writes: A test with two fake processes, and no Claude, writes two session logs in two stamp directories. A file created by one process is absent from the other process's directory. The command prints `PASS parallel` for that pair.
+- [x] sad-command-prints-fail-parallel-exits-non: The command prints `FAIL parallel` and exits non-zero when a process fails to start, when the two working directories are the same path, or when both logs would be written into one stamp directory. The first log that was written is kept.
+- [x] sad-one-live-run-command-proof-claude: One live run of the command is the proof that Claude and nono can overlap. Its `PASS parallel` or `FAIL parallel` line is kept under `workshop/results/<lesson>/`. The automated test does not call Claude.
 
 **Implementation Details:**
 
@@ -148,10 +148,10 @@ Comparison needs several trees. It does not need those trees to be produced at t
 
 **Acceptance Criteria:**
 
-- [ ] `just validate` does not grow a parallel path from this milestone. `forks` greater than 1 stays the serial loop in M6.
-- [ ] A `PASS parallel` from M7 does not by itself change `just validate`.
-- [ ] Reopening this milestone is a separate decision. Until then the criteria below are not implemented.
-- [ ] The deferred behavior, if it is reopened, is: n forks at the same time, each in its own working directory and config directory, each capped by `depth`, n stamp directories, the judge requiring n trees, and the M3 status line unchanged. `forks=1` stays one process in `develop/`.
+- [ ] sad-validate-grow-parallel-path-milestone-forks: `just validate` does not grow a parallel path from this milestone. `forks` greater than 1 stays the serial loop in M6.
+- [ ] sad-pass-parallel-m7-itself-change-validate: A `PASS parallel` from M7 does not by itself change `just validate`.
+- [ ] happy-reopening-milestone-separate-decision-until-criteria: Reopening this milestone is a separate decision. Until then the criteria below are not implemented.
+- [ ] happy-deferred-behavior-reopened-forks-time-working: The deferred behavior, if it is reopened, is: n forks at the same time, each in its own working directory and config directory, each capped by `depth`, n stamp directories, the judge requiring n trees, and the M3 status line unchanged. `forks=1` stays one process in `develop/`.
 
 **Implementation Details:**
 

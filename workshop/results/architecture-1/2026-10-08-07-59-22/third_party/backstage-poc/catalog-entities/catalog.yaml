@@ -1,0 +1,34 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: catalog-entities
+  description: Demo ecommerce catalog (components, APIs, resources, system, group)
+spec:
+  targets:
+    - ./Group:platform-team.yaml
+    - ./System:ecommerce-platform.yaml
+    - ./System:data-lake.yaml
+    - ./Component:storefront-web.yaml
+    - ./Component:catalog-api.yaml
+    - ./Component:cart-service.yaml
+    - ./Component:order-service.yaml
+    - ./Component:payment-gateway.yaml
+    - ./Component:inventory-service.yaml
+    - ./Component:erp-bronze-lander.yaml
+    - ./Component:pim-bronze-lander.yaml
+    - ./Component:silver-unifier.yaml
+    - ./Component:silver-enricher.yaml
+    - ./API:storefront-TO-catalog-api.yaml
+    - ./API:cart-service-TO-inventory-service.yaml
+    - ./API:elfride.yaml
+    - ./API:order-service-TO-payment-gateway.yaml
+    - ./Resource:orders-events-topic.yaml
+    - ./Resource:inventory-db.yaml
+    - ./Resource:erp-products-bronze-topic.yaml
+    - ./Resource:pim-products-bronze-topic.yaml
+    - ./Resource:erp-products-bronze-iceberg-table.yaml
+    - ./Resource:pim-products-bronze-iceberg-table.yaml
+    - ./Resource:unified-products-silver-topic.yaml
+    - ./Resource:unified-products-silver-iceberg-table.yaml
+    - ./Resource:products-gold-topic.yaml
+    - ./Resource:products-gold-iceberg-table.yaml

@@ -25,6 +25,20 @@ PATHS = {
     "skills-2": (SPEC,),
     "quality-gates-3": (SPEC, ".githooks/pre-commit"),
     "quality-gates-4": ("snapshots/redundancy-report.json",),
+    "architecture-1": (
+        "third_party/backstage-poc/catalog-entities/catalog.yaml",
+        "third_party/backstage-poc/catalog-entities/Component:cart-service.yaml",
+        "third_party/backstage-poc/catalog-entities/API:elfride.yaml",
+    ),
+    "architecture-3": (
+        "micro-poc/build.sbt",
+        "micro-poc/codec/src/main/scala/todo/codec/StoreCodec.scala",
+        "micro-poc/cli/src/main/scala/todo/cli/Main.scala",
+    ),
+    "architecture-4": (
+        "micro-poc-soft/build.sbt",
+        "micro-poc-soft/src/test/scala/todo/architecture/CodecIsolationArchSuite.scala",
+    ),
 }
 
 

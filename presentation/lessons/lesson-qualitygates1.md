@@ -6,14 +6,6 @@
 <!-- backing-lesson: quality-gates-1 -->
 <!-- steckbrief:generated -->
 
-**Last run**
-
-- Minimum Runtime: 01:30
-- Last Token Usage: 899.7k
-- Results: `workshop/results/quality-gates-1/2026-09-29-07-30-16`
-- Material: `workshop/material/quality-gates-1/`
-- develop: `develop/`
-
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`
      unless you pass `--overwrite`. Keep slide separators (`----` / `---`)

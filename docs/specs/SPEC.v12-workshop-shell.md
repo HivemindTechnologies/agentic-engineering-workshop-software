@@ -22,9 +22,9 @@ The banner source is the HIVEMIND block below. Each surface that prints it may a
 
 **Acceptance Criteria:**
 
-- [x] A file under the repository holds the banner art as the exact seven lines above, including the leading space on each art line and the `agentic engineering workshop` line.
-- [x] `just` with no arguments prints that art, then a tag line that contains `outer`, then the same recipe list `just --list` would print. The tag line is not one of the seven art lines.
-- [x] The test captures `just` stdout from the repository root. It does not start Claude.
+- [x] happy-file-repository-holds-banner-art-exact: A file under the repository holds the banner art as the exact seven lines above, including the leading space on each art line and the `agentic engineering workshop` line.
+- [x] happy-arguments-prints-art-tag-line-contains: `just` with no arguments prints that art, then a tag line that contains `outer`, then the same recipe list `just --list` would print. The tag line is not one of the seven art lines.
+- [x] sad-test-captures-stdout-repository-root-start: The test captures `just` stdout from the repository root. It does not start Claude.
 
 **Implementation Details:**
 
@@ -36,9 +36,9 @@ Entering the flake shell is the develop tooling surface. Its hook prints the ban
 
 **Acceptance Criteria:**
 
-- [x] `flake.nix` `shellHook` prints the same banner art as M1a, then a tag line that contains `develop shell`, after the existing cache exports.
-- [x] The hook does not call Python and does not call yq.
-- [x] The test is a search of `flake.nix` for the banner script path and for the `develop shell` tag. It does not start Claude and it does not require a live `nix develop`.
+- [x] happy-flake-nix-shellhook-prints-banner-art: `flake.nix` `shellHook` prints the same banner art as M1a, then a tag line that contains `develop shell`, after the existing cache exports.
+- [x] sad-hook-call-python-call-yq: The hook does not call Python and does not call yq.
+- [x] sad-test-search-flake-nix-banner-script: The test is a search of `flake.nix` for the banner script path and for the `develop shell` tag. It does not start Claude and it does not require a live `nix develop`.
 
 **Implementation Details:**
 
@@ -50,9 +50,9 @@ Entering the flake shell is the develop tooling surface. Its hook prints the ban
 
 **Acceptance Criteria:**
 
-- [x] `just sandbox` prints the same banner art as M1a and a tag line that contains `sandbox shell` before it starts the sandboxed shell.
-- [x] The recipe does not call Python and does not call yq to print the banner.
-- [x] The test is a search of the justfile `sandbox` recipe, or a dry capture that stops before the interactive shell. It does not start Claude.
+- [x] happy-sandbox-prints-banner-art-m1a-tag: `just sandbox` prints the same banner art as M1a and a tag line that contains `sandbox shell` before it starts the sandboxed shell.
+- [x] sad-recipe-call-python-call-yq-print: The recipe does not call Python and does not call yq to print the banner.
+- [x] sad-test-search-justfile-sandbox-recipe-dry: The test is a search of the justfile `sandbox` recipe, or a dry capture that stops before the interactive shell. It does not start Claude.
 
 **Implementation Details:**
 
@@ -64,10 +64,10 @@ After the rebuild, the lesson section is easy to miss in the scrollback. Prepare
 
 **Acceptance Criteria:**
 
-- [x] `just prepare <lesson>` still rebuilds `develop/` (or applies `keep=yes`) and still prints that lesson's `# <slug>:` section from `workshop/JOURNEY.md` via awk, as in v9.M7.
-- [x] After the rebuild work and before the lesson section, stdout contains at least two blank lines, then the banner art, then a tag line, then the lesson section. The tag line is not part of the journey file.
-- [x] The `prepare` recipe body does not invoke `python`, `python3`, or `yq`.
-- [x] The test runs `just prepare` against a temporary work directory as today's prepare tests do, and asserts the blank lines, the banner, and the section. It does not start Claude.
+- [x] happy-prepare-lesson-still-rebuilds-develop-applies: `just prepare <lesson>` still rebuilds `develop/` (or applies `keep=yes`) and still prints that lesson's `# <slug>:` section from `workshop/JOURNEY.md` via awk, as in v9.M7.
+- [x] happy-rebuild-work-lesson-section-stdout-contains: After the rebuild work and before the lesson section, stdout contains at least two blank lines, then the banner art, then a tag line, then the lesson section. The tag line is not part of the journey file.
+- [x] sad-prepare-recipe-body-invoke-python-python3: The `prepare` recipe body does not invoke `python`, `python3`, or `yq`.
+- [x] sad-test-runs-prepare-temporary-work-directory: The test runs `just prepare` against a temporary work directory as today's prepare tests do, and asserts the blank lines, the banner, and the section. It does not start Claude.
 
 **Implementation Details:**
 
@@ -79,11 +79,11 @@ The participant should see how long the last scripted run took without opening `
 
 **Acceptance Criteria:**
 
-- [x] When `scripts/lesson-status heading` writes a `(last: …)` mark for a lesson whose newest in-range session has a wall-clock record, it also writes a line `Minimum Runtime: mm:ss` immediately under that heading. `mm:ss` is the wall seconds as zero-padded minutes and seconds (90 seconds is `01:30`).
-- [x] When that session has a known `length`, the same write also adds `Last Token Usage: X.Xk` on the next line, where `X.Xk` is `length / 1000` printed with one decimal place and a trailing `k`.
-- [x] When wall seconds or length is absent, the corresponding line is omitted. A second heading write replaces the previous runtime lines for that lesson and does not leave duplicates.
-- [x] `just prepare <lesson>` prints those lines when they are present in the section. The prepare recipe does not read `status.yaml`, does not call Python, and does not call yq to obtain them.
-- [x] The test feeds a fixture journey and a fixture results tree with a known wall event and length, runs `heading`, and asserts the two lines. A second case with absent wall omits `Minimum Runtime`. It does not start Claude.
+- [x] happy-scripts-lesson-status-heading-writes-last: When `scripts/lesson-status heading` writes a `(last: …)` mark for a lesson whose newest in-range session has a wall-clock record, it also writes a line `Minimum Runtime: mm:ss` immediately under that heading. `mm:ss` is the wall seconds as zero-padded minutes and seconds (90 seconds is `01:30`).
+- [x] happy-session-known-length-write-adds-last: When that session has a known `length`, the same write also adds `Last Token Usage: X.Xk` on the next line, where `X.Xk` is `length / 1000` printed with one decimal place and a trailing `k`.
+- [x] sad-wall-seconds-length-absent-corresponding-line: When wall seconds or length is absent, the corresponding line is omitted. A second heading write replaces the previous runtime lines for that lesson and does not leave duplicates.
+- [x] sad-prepare-lesson-prints-those-lines-present: `just prepare <lesson>` prints those lines when they are present in the section. The prepare recipe does not read `status.yaml`, does not call Python, and does not call yq to obtain them.
+- [x] sad-test-feeds-fixture-journey-fixture-results: The test feeds a fixture journey and a fixture results tree with a known wall event and length, runs `heading`, and asserts the two lines. A second case with absent wall omits `Minimum Runtime`. It does not start Claude.
 
 **Implementation Details:**
 
@@ -95,10 +95,10 @@ Today `just status` only rewrites `workshop/results/status.yaml` and prints noth
 
 **Acceptance Criteria:**
 
-- [x] `just status` prints the contents of `workshop/results/status.yaml` using `yq`. It does not rewrite the file.
-- [x] `just status <lesson>` prints only that lesson's entry from the same file using `yq`, and exits non-zero when the lesson id is absent from the file.
-- [x] The silent rewrite that today's `just status` performed is available as `just status-write`, and `just validate` still writes the same file after its lesson loop. `flake.nix` lists `yq` among the develop shell packages.
-- [x] The test runs the display recipes against a fixture `status.yaml` and asserts the printed YAML. It does not start Claude.
+- [x] sad-status-prints-contents-workshop-results-status: `just status` prints the contents of `workshop/results/status.yaml` using `yq`. It does not rewrite the file.
+- [x] sad-status-lesson-prints-lesson-entry-file: `just status <lesson>` prints only that lesson's entry from the same file using `yq`, and exits non-zero when the lesson id is absent from the file.
+- [x] happy-silent-rewrite-today-status-performed-available: The silent rewrite that today's `just status` performed is available as `just status-write`, and `just validate` still writes the same file after its lesson loop. `flake.nix` lists `yq` among the develop shell packages.
+- [x] sad-test-runs-display-recipes-fixture-status: The test runs the display recipes against a fixture `status.yaml` and asserts the printed YAML. It does not start Claude.
 
 **Implementation Details:**
 

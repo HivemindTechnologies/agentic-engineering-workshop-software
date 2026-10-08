@@ -83,6 +83,10 @@ class LessonOrder(unittest.TestCase):
                 "skills-2",
                 "quality-gates-3",
                 "quality-gates-4",
+                "architecture-1",
+                "architecture-2",
+                "architecture-3",
+                "architecture-4",
             ],
         )
         shown = subprocess.run(["just", "--show", "prepare"], cwd=ROOT, capture_output=True, text=True)

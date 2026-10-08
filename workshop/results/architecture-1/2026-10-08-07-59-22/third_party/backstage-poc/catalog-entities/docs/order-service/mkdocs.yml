@@ -1,0 +1,7 @@
+site_name: order-service
+site_description: Order placement, fulfillment, and status
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: storefront-web
+  description: Customer-facing web storefront (React)
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/storefront-web/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/storefront-web
+    backstage.io/techdocs-ref: dir:./docs/storefront-web
+    demo.example.com/medallion-layer: gold
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/storefront-web
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://shop.demo.example.com/{env}/tenants/{tenantId}
+      title: tenant storefront
+      icon: dashboard
+spec:
+  type: website
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  consumesApis:
+    - api:default/storefront-TO-catalog-api
+  consumesFrom:
+    - resource:default/products-gold-topic

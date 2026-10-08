@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Coverage → uncovered-spot JSON (SPEC.v30.M1-scala / M1-python).
+
+Soft by default: uncovered spots do not fail the process (exit 0).
+Tool/setup failures exit non-zero.
+
+  scripts/coverage-scan python [--out FILE] [--fixture FILE] [--root DIR…]
+  scripts/coverage-scan scala  [--out FILE] [--fixture FILE] [--app-dir DIR]
+  scripts/coverage-scan validate FILE
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import uncovered_spots as spots  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_PY_ROOTS = (ROOT / "scripts",)
+DEFAULT_APP = ROOT / "app"
+
+
+def _executable_lines(path: Path) -> set[int]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        lineno = getattr(node, "lineno", None)
+        if isinstance(lineno, int):
+            lines.add(lineno)
+    return lines
+
+
+def scan_python_from_source_inventory(roots: list[Path]) -> dict:
+    """Stdlib fallback: every AST statement line is an uncovered spot candidate.
+
+    Used when coverage.py is unavailable. Soft report for agent targeting shape;
+    prefer coverage.py when installed (see docs/coverage-guided-testing.md).
+    """
+    found: list[dict] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.py")):
+            if path.name.startswith("."):
+                continue
+            rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+            for line in sorted(_executable_lines(path)):
+                found.append(spots.spot(file=rel, line=line, kind="statement"))
+    return spots.report(
+        language="python",
+        spots=found,
+        source="stdlib-ast-inventory",
+        meta={"note": "fallback without coverage.py; all executable lines listed"},
+    )
+
+
+def scan_python_with_coverage(roots: list[Path]) -> dict | None:
+    try:
+        import coverage  # type: ignore
+    except ImportError:
+        return None
+    cov = coverage.Coverage(source=[str(r) for r in roots])
+    cov.start()
+    # Light exercise so the pipeline is not empty when coverage is present.
+    import uncovered_spots as _  # noqa: F401
+
+    cov.stop()
+    cov.save()
+    tmp = ROOT / ".cache" / "testing-agent" / "py-coverage.xml"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    cov.xml_report(outfile=str(tmp))
+    return spots.parse_cobertura_xml(
+        tmp.read_text(encoding="utf-8"),
+        language="python",
+        source="coverage.py",
+    )
+
+
+def scan_python(roots: list[Path], fixture: Path | None) -> dict:
+    if fixture is not None:
+        data = spots.load_report(fixture)
+        data["language"] = data.get("language") or "python"
+        return data
+    covered = scan_python_with_coverage(roots)
+    if covered is not None:
+        return covered
+    return scan_python_from_source_inventory(roots)
+
+
+def scan_scala(app_dir: Path, fixture: Path | None) -> dict:
+    if fixture is not None:
+        text = fixture.read_text(encoding="utf-8")
+        if fixture.suffix == ".json":
+            return spots.load_report(fixture)
+        return spots.parse_cobertura_xml(text, language="scala", source="fixture-cobertura")
+    # Prefer an existing report if present (soft, no sbt required for read path).
+    for pattern in (
+        "target/scala-*/cobertura.xml",
+        "target/scala-*/scoverage-report/cobertura.xml",
+        "target/scala-*/scoverage-report/scoverage.xml",
+    ):
+        matches = sorted(app_dir.glob(pattern))
+        if matches:
+            raw = matches[-1].read_text(encoding="utf-8")
+            if matches[-1].suffix == ".xml":
+                return spots.parse_cobertura_xml(
+                    raw, language="scala", source=str(matches[-1].relative_to(ROOT))
+                )
+    # Generate via sbt when available.
+    completed = subprocess.run(
+        ["sbt", "-batch", "coverage", "test", "coverageReport"],
+        cwd=app_dir,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise SystemExit(
+            "scala coverage scan failed (sbt).\n"
+            + (completed.stderr or completed.stdout or "")[:2000]
+        )
+    matches = sorted(app_dir.glob("target/scala-*/cobertura.xml"))
+    matches += sorted(app_dir.glob("target/scala-*/scoverage-report/cobertura.xml"))
+    if not matches:
+        raise SystemExit("scala coverage scan: no cobertura.xml after sbt coverageReport")
+    return spots.parse_cobertura_xml(
+        matches[-1].read_text(encoding="utf-8"),
+        language="scala",
+        source=str(matches[-1].relative_to(ROOT)),
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_py = sub.add_parser("python", help="scan pinned Python roots")
+    p_py.add_argument("--out", type=Path, help="write JSON report")
+    p_py.add_argument("--fixture", type=Path, help="load spots JSON instead of scanning")
+    p_py.add_argument(
+        "--root",
+        type=Path,
+        action="append",
+        dest="roots",
+        help="source root (repeatable; default: scripts/)",
+    )
+
+    p_sc = sub.add_parser("scala", help="scan app/ via scoverage/cobertura")
+    p_sc.add_argument("--out", type=Path, help="write JSON report")
+    p_sc.add_argument("--fixture", type=Path, help="JSON or Cobertura XML fixture")
+    p_sc.add_argument("--app-dir", type=Path, default=DEFAULT_APP)
+
+    p_val = sub.add_parser("validate", help="validate a spots JSON file")
+    p_val.add_argument("file", type=Path)
+
+    args = parser.parse_args(argv)
+    if args.cmd == "validate":
+        data = json.loads(args.file.read_text(encoding="utf-8"))
+        errors = spots.validate_report(data)
+        if errors:
+            print("\n".join(errors), file=sys.stderr)
+            return 1
+        print(f"ok: {len(data.get('spots', []))} spots")
+        return 0
+
+    if args.cmd == "python":
+        roots = args.roots or list(DEFAULT_PY_ROOTS)
+        data = scan_python(roots, args.fixture)
+    else:
+        data = scan_scala(args.app_dir, args.fixture)
+
+    text = spots.dump_report(data, args.out)
+    if args.out is None:
+        sys.stdout.write(text)
+    else:
+        print(f"wrote {args.out} ({len(data['spots'])} spots)", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

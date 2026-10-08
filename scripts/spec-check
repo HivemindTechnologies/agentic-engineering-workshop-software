@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Validate SPEC.*.md milestone shape.
+
+Opt-in AC slug strictness (outer.v26.M2):
+  scripts/spec-check --strict-ac <path>
+  SPEC_CHECK_STRICT_AC=1 scripts/spec-check <path>
+
+Default (no flag/env) keeps pre-v26 checkbox rules so unmigrated specs stay green.
+"""
 import fnmatch
 import os
 import re
@@ -10,13 +18,28 @@ HEADING = re.compile(
 )
 AC = "**Acceptance Criteria:**"
 DETAILS = "**Implementation Details:**"
-FORBIDDEN = re.compile(r"^### (Implementation Details\b|M)")
+HOW = "**How to test:**"
+FORBIDDEN = re.compile(r"^### (Implementation Details\b|How to test\b|M)")
 CHECKBOX = re.compile(r"^- \[[ x]\] .+$")
+# M1a grammar inlined so this script stays copyable without ac_identity.py.
+SLUGGED_AC = re.compile(r"^- \[[ x]\] (?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*): .+$")
 CHECKED_STATUS = ("(Status: IMPLEMENTED)", "(Status: ✅ DONE)")
 SPEC_NAME = "SPEC.*.md"
+HEADLESS_ENDS = (DETAILS, HOW)
+
+# Pinned opt-in names (v26.M2).
+STRICT_FLAG = "--strict-ac"
+STRICT_ENV = "SPEC_CHECK_STRICT_AC"
 
 
-def first_violation(lines):
+def strict_requested(argv: list[str]) -> tuple[bool, list[str]]:
+    env_on = os.environ.get(STRICT_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+    flag_on = STRICT_FLAG in argv
+    rest = [a for a in argv if a != STRICT_FLAG]
+    return env_on or flag_on, rest
+
+
+def first_violation(lines, *, strict_ac: bool):
     index = 0
     while index < len(lines):
         line = lines[index]
@@ -41,7 +64,7 @@ def first_violation(lines):
         if HEADING.fullmatch(line) is not None and AC not in body:
             return index + 1
         if HEADING.fullmatch(line) is not None:
-            violation = box_violation(line, body, index + 2)
+            violation = box_violation(line, body, index + 2, strict_ac=strict_ac)
             if violation is not None:
                 return violation
         index = end
@@ -51,29 +74,45 @@ def first_violation(lines):
 def subsection_violation(body, start_line):
     criteria = []
     details = []
+    howto = []
     for offset, item in enumerate(body):
         line_no = start_line + offset
         if item.startswith(DETAILS) and item != DETAILS:
+            return line_no
+        if item.startswith(HOW) and item != HOW:
             return line_no
         if item == AC:
             criteria.append(line_no)
         elif item == DETAILS:
             details.append(line_no)
+        elif item == HOW:
+            howto.append(line_no)
     if len(criteria) > 1:
         return criteria[1]
     if len(details) > 1:
         return details[1]
+    if len(howto) > 1:
+        return howto[1]
     if details and (not criteria or details[0] < criteria[0]):
         return details[0]
+    if howto:
+        if not criteria or howto[0] < criteria[0]:
+            return howto[0]
+        if details and howto[0] < details[0]:
+            return howto[0]
     return None
 
 
-def box_violation(heading, body, start_line):
+def box_violation(heading, body, start_line, *, strict_ac: bool):
     start = body.index(AC) + 1
-    end = next((index for index in range(start, len(body)) if body[index] == DETAILS), len(body))
+    end = next(
+        (index for index in range(start, len(body)) if body[index] in HEADLESS_ENDS),
+        len(body),
+    )
     status = heading[heading.rfind("(Status: ") :]
     partial = status == "(Status: PARTIALLY_DONE)"
     checked = status in CHECKED_STATUS
+    seen_slugs: set[str] = set()
     for index in range(start, end):
         item = body[index]
         if item == "":
@@ -81,9 +120,17 @@ def box_violation(heading, body, start_line):
         if CHECKBOX.fullmatch(item) is None:
             return start_line + index
         if partial:
-            continue
-        if item.startswith("- [x] ") != checked:
+            pass
+        elif item.startswith("- [x] ") != checked:
             return start_line + index
+        if strict_ac:
+            match = SLUGGED_AC.fullmatch(item)
+            if match is None:
+                return start_line + index
+            slug = match.group("slug")
+            if slug in seen_slugs:
+                return start_line + index
+            seen_slugs.add(slug)
     return None
 
 
@@ -91,7 +138,7 @@ def name_ok(name):
     return fnmatch.fnmatch(name, SPEC_NAME)
 
 
-def check_file(display_path, path):
+def check_file(display_path, path, *, strict_ac: bool):
     """Return None on success, or a '{path}:{line}' report string."""
     if not name_ok(path.name):
         return f"{display_path}:1"
@@ -99,22 +146,23 @@ def check_file(display_path, path):
         text = path.read_text(encoding="utf-8")
     except OSError:
         return f"{display_path}:1"
-    line_no = first_violation(text.splitlines())
+    line_no = first_violation(text.splitlines(), strict_ac=strict_ac)
     if line_no is not None:
         return f"{display_path}:{line_no}"
     return None
 
 
 def main():
-    if len(sys.argv) != 2:
+    strict_ac, args = strict_requested(sys.argv[1:])
+    if len(args) != 1:
         sys.exit(1)
-    raw = sys.argv[1]
+    raw = args[0]
     path = Path(raw)
     if not path.exists():
         print(f"{raw}:1", file=sys.stderr)
         sys.exit(1)
     if path.is_file():
-        report = check_file(raw, path)
+        report = check_file(raw, path, strict_ac=strict_ac)
         if report is not None:
             print(report, file=sys.stderr)
             sys.exit(1)
@@ -126,9 +174,8 @@ def main():
             sys.exit(1)
         reports = []
         for child in files:
-            # Preserve caller-facing join for stable stderr in tests.
             display = os.path.join(raw, child.name) if not raw.endswith(os.sep) else raw + child.name
-            report = check_file(display, child)
+            report = check_file(display, child, strict_ac=strict_ac)
             if report is not None:
                 reports.append(report)
         if reports:

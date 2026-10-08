@@ -21,7 +21,8 @@ class SteckbriefM2b(unittest.TestCase):
         self.assertIn("{{PREPARE}}", text)
         self.assertIn("{{WORKTREE}}", text)
         self.assertIn("{{PROMPT_AND_OBS}}", text)
-        self.assertIn("{{MEASURES}}", text)
+        # Run measures (runtime, tokens) are trainer data, never on a slide.
+        self.assertNotIn("{{MEASURES}}", text)
         self.assertIn("----", text)
         self.assertIn("<!-- hand:begin -->", text)
         self.assertIn("*PREPARE*", text)
@@ -33,8 +34,6 @@ class SteckbriefM2b(unittest.TestCase):
         self.assertNotIn("## Prepare", text)
         self.assertNotIn("## Worktree", text)
         self.assertNotIn("## Prompt and observations", text)
-        # No accidental editor line-number residue after MEASURES.
-        self.assertNotRegex(text, r"\{\{MEASURES\}\}\n\s+\d+\|")
 
     def test_intro_skips_prepare_fence_when_journey_has_no_prose(self):
         import runpy
@@ -137,7 +136,8 @@ class SteckbriefM2b(unittest.TestCase):
             body = path.read_text(encoding="utf-8")
             self.assertTrue(body.startswith("# 🏝️ Journey 1"))
             self.assertIn("<!-- steckbrief:generated -->", body)
-            self.assertIn("Minimum Runtime: 01:02", body)
+            self.assertNotIn("Minimum Runtime", body)
+            self.assertNotIn("Last Token Usage", body)
             self.assertIn("just prepare demo-lesson", body)
             self.assertIn("README.md", body)
             self.assertIn("do the thing", body)
@@ -207,7 +207,7 @@ class SteckbriefM2b(unittest.TestCase):
         self.assertIn("*PREPARE*", text)
         self.assertIn("*WORKTREE*", text)
         self.assertIn("*PROMPT TO TEST*", text)
-        self.assertIn("Minimum Runtime", text)
+        self.assertNotIn("Minimum Runtime", text)
         self.assertIn('class="two-column"', text)
         # Prepare+worktree share one vertical; prompt/obs is another (≥2 h2s).
         self.assertGreaterEqual(text.count("\n## Refine 1\n"), 2)
@@ -219,9 +219,8 @@ class SteckbriefM2b(unittest.TestCase):
         self.assertNotIn("\n## Prepare\n", text)
         self.assertNotIn("\n## Worktree\n", text)
         self.assertNotIn("\n## Prompt and observations\n", text)
-        # Paths readable without hover.
-        self.assertIn("Results: `workshop/results/refine-1/", text)
-        self.assertNotIn("[Results](", text)
+        # Result paths are trainer data and stay in JOURNEY.md.
+        self.assertNotIn("workshop/results/refine-1/2", text.split("<!-- showcase")[0])
         # The deck carries no speaker notes.
         self.assertNotIn("Note:", text)
         # Prompt fence is soft-wrapped to multiple lines.

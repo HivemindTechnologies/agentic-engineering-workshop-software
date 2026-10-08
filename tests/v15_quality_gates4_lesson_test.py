@@ -4,11 +4,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import journey
+
 MATERIAL = ROOT / "workshop" / "material" / "quality-gates-4"
 APP = ROOT / "app"
 TOOL = APP / "scripts" / "check-redundancies"
@@ -23,7 +27,8 @@ def recipe(justfile: Path) -> str:
 class QualityGates4Lesson(unittest.TestCase):
     def test_lesson_has_one_prompt_and_the_run_block(self):
         text = JOURNEY.read_text(encoding="utf-8")
-        section = text[text.index("# quality-gates-4:") :]
+        section = journey.section(text, "quality-gates-4")
+        self.assertIsNotNone(section)
         self.assertEqual(section.count("*PROMPT TO TEST*"), 1)
         self.assertIn("just prepare quality-gates-4", section)
         self.assertIn("just claude", section)

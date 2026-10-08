@@ -238,7 +238,11 @@ class SpecCheckSemantics:
         self.assertEqual(result.stderr, f"{path}:3\n")
 
     def test_a_label_with_trailing_text_fails(self):
-        for label in ("**Acceptance Criteria:** extra", "**Implementation Details:** extra"):
+        for label in (
+            "**Acceptance Criteria:** extra",
+            "**Implementation Details:** extra",
+            "**How to test:** extra",
+        ):
             with self.subTest(label=label):
                 path = write(
                     self.tmp(),
@@ -409,6 +413,123 @@ class SpecCheckSemantics:
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stderr, f"{directory}:1\n")
 
+    def test_how_to_test_after_details_is_optional(self):
+        body = [
+            "# SPEC",
+            "",
+            "## M1: Title (Status: PENDING)",
+            "",
+            "**Acceptance Criteria:**",
+            "",
+            "- [ ] the command exits 0",
+            "",
+            "**Implementation Details:**",
+            "",
+            "- note",
+            "",
+        ]
+        path = write(self.tmp(), "SPEC.howto.md", "\n".join(body))
+        result = self.run_checker(path)
+        self.assertEqual(result.returncode, 0)
+        path.write_text(
+            "\n".join(
+                body
+                + [
+                    "**How to test:**",
+                    "",
+                    "```sh",
+                    "python3 -m unittest tests.example -v",
+                    "```",
+                    "",
+                ]
+            )
+        )
+        result = self.run_checker(path)
+        self.assertEqual(result.returncode, 0)
+
+    def test_how_to_test_before_details_fails(self):
+        path = write(
+            self.tmp(),
+            "SPEC.howto-early.md",
+            "\n".join(
+                [
+                    "## M1: Title (Status: PENDING)",
+                    "",
+                    "**Acceptance Criteria:**",
+                    "",
+                    "- [ ] the command exits 0",
+                    "",
+                    "**How to test:**",
+                    "",
+                    "run the unit test",
+                    "",
+                    "**Implementation Details:**",
+                    "",
+                    "- note",
+                    "",
+                ]
+            ),
+        )
+        result = self.run_checker(path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, f"{path}:7\n")
+
+    def test_how_to_test_trailing_text_fails(self):
+        path = write(
+            self.tmp(),
+            "SPEC.howto-trail.md",
+            "\n".join(
+                [
+                    "## M1: Title (Status: PENDING)",
+                    "",
+                    "**Acceptance Criteria:**",
+                    "",
+                    "- [ ] the command exits 0",
+                    "",
+                    "**Implementation Details:**",
+                    "",
+                    "- note",
+                    "",
+                    "**How to test:** extra",
+                    "",
+                ]
+            ),
+        )
+        result = self.run_checker(path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, f"{path}:11\n")
+
+    def test_a_second_how_to_test_fails(self):
+        path = write(
+            self.tmp(),
+            "SPEC.howto-twice.md",
+            "\n".join(
+                [
+                    "## M1: Title (Status: PENDING)",
+                    "",
+                    "**Acceptance Criteria:**",
+                    "",
+                    "- [ ] one",
+                    "",
+                    "**Implementation Details:**",
+                    "",
+                    "- note",
+                    "",
+                    "**How to test:**",
+                    "",
+                    "first",
+                    "",
+                    "**How to test:**",
+                    "",
+                    "again",
+                    "",
+                ]
+            ),
+        )
+        result = self.run_checker(path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, f"{path}:15\n")
+
     def tmp(self):
         return Path(self.enterContext(tempfile.TemporaryDirectory()))
 
@@ -435,7 +556,11 @@ class SpecCheck(SpecCheckSemantics, unittest.TestCase):
         self.assertIn("workshop/JOURNEY.md", readme)
 
     def test_skills_state_the_subsection_order(self):
-        sentence = "Headless subsections stay in this order: criteria, then details, each label alone on its line, details never before criteria."
+        sentence = (
+            "Headless subsections stay in this order: criteria, then details, then how to "
+            "test (optional), each label alone on its line; details never before criteria; "
+            "how to test last when present."
+        )
         for name in ("refine", "implement"):
             body = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text()
             self.assertIn(sentence, body)
@@ -443,13 +568,14 @@ class SpecCheck(SpecCheckSemantics, unittest.TestCase):
     def test_implement_ends_with_how_to_try_it(self):
         body = (ROOT / ".claude" / "skills" / "implement" / "SKILL.md").read_text()
         workflow = body.split("## Important Rules", 1)[0]
-        self.assertIn("one block per milestone just implemented", workflow)
+        self.assertIn("one short block per milestone just implemented", workflow)
         self.assertIn("`v<N>.M<id>`", workflow)
+        self.assertIn("**How to test:**", workflow)
 
     def test_skills_say_how_a_box_is_written(self):
         refine = (ROOT / ".claude" / "skills" / "refine" / "SKILL.md").read_text()
         implement = (ROOT / ".claude" / "skills" / "implement" / "SKILL.md").read_text()
-        self.assertIn("A new criterion is written as `- [ ]`.", refine)
+        self.assertIn("A new criterion is written as `- [ ] <slug>: <text>`", refine)
         self.assertIn(
             "Set a criterion's box to `- [x]` only after that criterion's test passes, and leave `- [ ]` otherwise.",
             implement,
@@ -457,8 +583,12 @@ class SpecCheck(SpecCheckSemantics, unittest.TestCase):
 
     def test_pre_commit_still_uses_python_spec_check(self):
         hook = (ROOT / "hooks" / "pre-commit").read_text()
-        self.assertIn('"$root/scripts/spec-check"', hook)
+        self.assertIn("quality_gates.py", hook)
+        mapping = (ROOT / "hooks" / "quality-map.json").read_text()
+        self.assertIn('"spec-check"', mapping)
+        self.assertIn('"type": "spec-check"', mapping)
         self.assertNotIn("spec-check-scala", hook)
+        self.assertNotIn("spec-check-scala", mapping)
 
 
 class SpecCheckScala(SpecCheckSemantics, unittest.TestCase):
@@ -487,11 +617,14 @@ class SpecCheckParkAndQualityGates(unittest.TestCase):
             self.assertNotIn("spec-check-scala", body)
             self.assertNotIn("just spec-check", body)
 
-    def test_root_flake_keeps_jdk_sbt_without_new_packages(self):
+    def test_root_flake_default_shell_keeps_jdk_sbt_without_scala_cli(self):
+        # Only the participant shell stays free of scala-cli; the director
+        # shell devShells.outer (SPEC.v14) adds it.
         flake = (ROOT / "flake.nix").read_text()
-        self.assertIn("pkgs.jdk21", flake)
-        self.assertIn("pkgs.sbt", flake)
-        self.assertNotIn("scala-cli", flake)
+        default = flake.split("default = pkgs.mkShellNoCC {", 1)[1].split("\n      };", 1)[0]
+        self.assertIn("pkgs.jdk21", default)
+        self.assertIn("pkgs.sbt", default)
+        self.assertNotIn("scala-cli", default)
 
     def test_quality_gates_3_material_ships_checker_and_skills(self):
         material = ROOT / "workshop" / "material" / "quality-gates-3"

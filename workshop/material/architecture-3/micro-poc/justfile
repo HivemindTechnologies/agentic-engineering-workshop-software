@@ -1,0 +1,15 @@
+default:
+    @just --list
+
+build:
+    sbt compile
+
+test:
+    sbt test
+
+check:
+    sbt -batch "cli/test"
+
+# v29.M2 — physical cut: org.virtuslab::scala-yaml only on codec
+codec-isolation-check:
+    python3 "{{justfile_directory()}}/scripts/codec-isolation-check"

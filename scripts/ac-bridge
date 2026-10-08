@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""AC ↔ test bridge (outer.v26.M4–M6).
+
+Commands:
+  scripts/ac-bridge find <FQ>              list file:line hits under test roots
+  scripts/ac-bridge coverage [SPEC…]       soft-report unfinished ACs (exit 0)
+  scripts/ac-bridge coverage --hard …      fail if IMPLEMENTED/DONE AC has no hit
+  scripts/ac-bridge orphans                document: orphan scan lands with coverage --hard
+
+Test roots (pinned): tests/ plus tests/fixtures/ for language samples.
+Opt-in hard gate: --hard or AC_BRIDGE_HARD=1 (same family as SPEC_CHECK_STRICT_AC).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ac_identity  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_TEST_ROOTS = (ROOT / "tests",)
+SPEC_DIR = ROOT / "docs" / "specs"
+HARD_ENV = "AC_BRIDGE_HARD"
+
+# Greppable FQ-looking tokens in test sources.
+FQ_TOKEN = re.compile(
+    r"(?:SPEC\.)?v\d+\.M[A-Za-z0-9_-]+\.AC(?:\d+|-[a-z0-9]+(?:-[a-z0-9]+)*)"
+)
+
+
+def iter_test_files(roots: list[Path]) -> list[Path]:
+    files: list[Path] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            if path.suffix in {".py", ".scala", ".md", ".txt"}:
+                files.append(path)
+    return sorted(files)
+
+
+def find_hits(needle: str, roots: list[Path]) -> list[tuple[Path, int, str]]:
+    hits: list[tuple[Path, int, str]] = []
+    for path in iter_test_files(roots):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            if needle in line:
+                hits.append((path, line_no, line.rstrip()))
+    return hits
+
+
+def collect_tokens(roots: list[Path]) -> dict[str, list[tuple[Path, int]]]:
+    found: dict[str, list[tuple[Path, int]]] = {}
+    for path in iter_test_files(roots):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            for match in FQ_TOKEN.finditer(line):
+                found.setdefault(match.group(0), []).append((path, line_no))
+    return found
+
+
+def known_fq_set(spec_paths: list[Path]) -> set[str]:
+    known: set[str] = set()
+    for path in spec_paths:
+        version = ac_identity.version_from_spec_path(path)
+        if version is None:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for milestone in ac_identity.parse_milestones(text):
+            for criterion in milestone.criteria:
+                known.update(
+                    ac_identity.fq_forms_for(version, milestone.milestone_id, criterion)
+                )
+    return known
+
+
+def coverage_gaps(
+    spec_paths: list[Path], roots: list[Path], *, finished_only: bool
+) -> list[str]:
+    blobs: list[str] = []
+    for path in iter_test_files(roots):
+        try:
+            blobs.append(path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+    corpus = "\n".join(blobs)
+
+    gaps: list[str] = []
+    for path in spec_paths:
+        version = ac_identity.version_from_spec_path(path)
+        if version is None:
+            continue
+        for milestone in ac_identity.parse_milestones(path.read_text(encoding="utf-8")):
+            if finished_only and milestone.status not in ac_identity.FINISHED_STATUSES:
+                continue
+            for criterion in milestone.criteria:
+                forms = ac_identity.fq_forms_for(
+                    version, milestone.milestone_id, criterion
+                )
+                hit = any(form in corpus for form in forms)
+                if not hit:
+                    label = forms[2] if criterion.slug and len(forms) > 2 else forms[0]
+                    gaps.append(
+                        f"{path}:{milestone.heading_line}: missing test ref for {label}"
+                    )
+    return gaps
+
+
+def default_specs() -> list[Path]:
+    return sorted(SPEC_DIR.glob("SPEC.v*.md"))
+
+
+def cmd_find(args: argparse.Namespace) -> int:
+    roots = [Path(p) for p in args.roots] if args.roots else list(DEFAULT_TEST_ROOTS)
+    hits = find_hits(args.fq, roots)
+    for path, line_no, line in hits:
+        rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        print(f"{rel}:{line_no}:{line}")
+    return 0 if hits else 1
+
+
+def _print_lines(lines: list[str], *, stream) -> None:
+    try:
+        for line in lines:
+            print(line, file=stream)
+    except BrokenPipeError:
+        try:
+            stream.close()
+        except Exception:
+            pass
+
+
+def cmd_coverage(args: argparse.Namespace) -> int:
+    roots = [Path(p) for p in args.roots] if args.roots else list(DEFAULT_TEST_ROOTS)
+    specs = [Path(p) for p in args.specs] if args.specs else default_specs()
+    hard = args.hard or os.environ.get(HARD_ENV, "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+    gaps = coverage_gaps(specs, roots, finished_only=True)
+    _print_lines(gaps, stream=sys.stderr if hard else sys.stdout)
+    if hard and gaps:
+        return 1
+    return 0
+
+
+def cmd_orphans(args: argparse.Namespace) -> int:
+    # Soft listing of FQ-looking tokens that do not resolve to known ACs.
+    roots = [Path(p) for p in args.roots] if args.roots else list(DEFAULT_TEST_ROOTS)
+    specs = [Path(p) for p in args.specs] if args.specs else default_specs()
+    known = known_fq_set(specs)
+    tokens = collect_tokens(roots)
+    orphans = sorted(token for token in tokens if token not in known)
+    for token in orphans:
+        locs = tokens[token]
+        places = ", ".join(
+            f"{(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p)}:{n}"
+            for p, n in locs[:3]
+        )
+        print(f"orphan {token} @ {places}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    find_p = sub.add_parser("find", help="list test hits for an FQ AC label")
+    find_p.add_argument("fq")
+    find_p.add_argument("--roots", nargs="*", help="override test roots")
+    find_p.set_defaults(func=cmd_find)
+
+    cov = sub.add_parser("coverage", help="soft/hard AC↔test coverage report")
+    cov.add_argument("specs", nargs="*", help="SPEC files (default: docs/specs/SPEC.v*.md)")
+    cov.add_argument("--hard", action="store_true", help="fail on gaps (or AC_BRIDGE_HARD=1)")
+    cov.add_argument("--roots", nargs="*", help="override test roots")
+    cov.set_defaults(func=cmd_coverage)
+
+    orphan = sub.add_parser("orphans", help="list FQ-looking test refs with no known AC")
+    orphan.add_argument("specs", nargs="*", help="SPEC files for the known-AC set")
+    orphan.add_argument("--roots", nargs="*", help="override test roots")
+    orphan.set_defaults(func=cmd_orphans)
+
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        # e.g. `ac-bridge coverage | head` — head closes the pipe early.
+        try:
+            sys.stdout.close()
+        except Exception:
+            pass
+        sys.exit(0)

@@ -14,9 +14,9 @@ The product baseline is whatever structure-check + skill run leaves in `develop/
 
 **Acceptance Criteria:**
 
-- [x] A scripted simulate (or validate) of `quality-gates-3` completes and writes a result stamp under `workshop/results/quality-gates-3/` that includes the full develop tree (outer.v13 full-tree capture) and a `TREE` file when that harness path is active.
-- [x] The stamp contains `develop/docs/specs/` product file that is **develop_quality-gates-3.v1** (filename `SPEC.v1-*.md` or the lesson’s agreed v1 name) — the structure-checked baseline for outer.v15.M2a–M2c.
-- [x] Journey / status for quality-gates-3 can name that stamp (heading mark or status.yaml). The test asserts the stamp path, presence of develop_quality-gates-3.v1, and `TREE` (or documents why TREE is absent). It does not require a human Claude session beyond the harness simulate path.
+- [x] happy-scripted-simulate-validate-quality-gates-completes: A scripted simulate (or validate) of `quality-gates-3` completes and writes a result stamp under `workshop/results/quality-gates-3/` that includes the full develop tree (outer.v13 full-tree capture) and a `TREE` file when that harness path is active.
+- [x] happy-stamp-contains-develop-docs-specs-product: The stamp contains `develop/docs/specs/` product file that is **develop_quality-gates-3.v1** (filename `SPEC.v1-*.md` or the lesson’s agreed v1 name) — the structure-checked baseline for outer.v15.M2a–M2c.
+- [x] sad-journey-status-quality-gates-name-stamp: Journey / status for quality-gates-3 can name that stamp (heading mark or status.yaml). The test asserts the stamp path, presence of develop_quality-gates-3.v1, and `TREE` (or documents why TREE is absent). It does not require a human Claude session beyond the harness simulate path.
 
 **Implementation Details:**
 
@@ -31,9 +31,9 @@ On top of **develop_quality-gates-3.v1** from outer.v15.M1, add a second product
 
 **Acceptance Criteria:**
 
-- [x] A new product spec file exists under `develop/docs/specs/` (and/or `app/docs/specs/` as Implementation Details will name) as **develop_*.v2** for the todo CLI, with milestones and acceptance criteria covering JSON, Markdown, and ANSI/color (or equivalent human) list/render modes.
-- [x] develop_*.v2 is derived from develop_quality-gates-3.v1 (commands and store stay coherent; non-goals that move to develop_*.v3 / develop_*.v4 are explicit). Sandbox `just spec-check` passes on it.
-- [x] The test asserts the file exists, names the formats in criteria, and passes outer `scripts/spec-check` (or the Scala checker) on it. It does not start Claude.
+- [x] happy-new-product-spec-file-exists-develop: A new product spec file exists under `develop/docs/specs/` (and/or `app/docs/specs/` as Implementation Details will name) as **develop_*.v2** for the todo CLI, with milestones and acceptance criteria covering JSON, Markdown, and ANSI/color (or equivalent human) list/render modes.
+- [x] happy-develop-v2-derived-develop-quality-gates: develop_*.v2 is derived from develop_quality-gates-3.v1 (commands and store stay coherent; non-goals that move to develop_*.v3 / develop_*.v4 are explicit). Sandbox `just spec-check` passes on it.
+- [x] sad-test-asserts-file-exists-names-formats: The test asserts the file exists, names the formats in criteria, and passes outer `scripts/spec-check` (or the Scala checker) on it. It does not start Claude.
 
 **Implementation Details:**
 
@@ -45,9 +45,9 @@ Add configuration: environment-variable reading and an application config file v
 
 **Acceptance Criteria:**
 
-- [x] A **develop_*.v3** product file exists with milestones for env-var access, a PureConfig (or named) reader over Typesafe Config / HOCON application config, and how those settings affect CLI defaults or render/store paths without breaking develop_*.v1 / develop_*.v2 behavior when unset.
-- [x] Library coordinates and versions are named in the SPEC criteria or an adjacent WOW/rules pin so implement does not guess Maven probes (same spirit as outer.v13.M2e).
-- [x] Outer or sandbox spec-check passes on the file. The test asserts env/config keywords and the pin. It does not start Claude.
+- [x] sad-develop-v3-product-file-exists-milestones: A **develop_*.v3** product file exists with milestones for env-var access, a PureConfig (or named) reader over Typesafe Config / HOCON application config, and how those settings affect CLI defaults or render/store paths without breaking develop_*.v1 / develop_*.v2 behavior when unset.
+- [x] sad-library-coordinates-versions-named-spec-criteria: Library coordinates and versions are named in the SPEC criteria or an adjacent WOW/rules pin so implement does not guess Maven probes (same spirit as outer.v13.M2e).
+- [x] sad-outer-sandbox-spec-check-passes-file: Outer or sandbox spec-check passes on the file. The test asserts env/config keywords and the pin. It does not start Claude.
 
 **Implementation Details:**
 
@@ -59,9 +59,9 @@ Steepen the domain in **develop_app.v4**: due dates, priorities, tags, and an as
 
 **Acceptance Criteria:**
 
-- [x] A **develop_*.v4** product file exists with milestones covering due dates, priorities, tags, and assignee/assigner (including email as identity), each mapped to checkable criteria and store/CLI surface area.
-- [x] Non-goals state what is deferred (e.g. actual SMTP send). The SPEC stays coherent with develop_*.v1–v3. Spec-check passes.
-- [x] The test asserts those feature names appear in criteria and the checker passes. It does not start Claude.
+- [x] happy-develop-v4-product-file-exists-milestones: A **develop_*.v4** product file exists with milestones covering due dates, priorities, tags, and assignee/assigner (including email as identity), each mapped to checkable criteria and store/CLI surface area.
+- [x] happy-non-goals-state-what-deferred-actual: Non-goals state what is deferred (e.g. actual SMTP send). The SPEC stays coherent with develop_*.v1–v3. Spec-check passes.
+- [x] sad-test-asserts-those-feature-names-appear: The test asserts those feature names appear in criteria and the checker passes. It does not start Claude.
 
 **Implementation Details:**
 
@@ -73,9 +73,9 @@ Implement the product against **develop_quality-gates-3.v1** (finish any PENDING
 
 **Acceptance Criteria:**
 
-- [x] An `app/` directory (path exact unless Implementation Details rename it) holds the todo CLI sources, build, and the develop_*.v1 SPEC in use. Remaining develop_*.v1 milestones are IMPLEMENTED or ✅ DONE with tests; `just check` (or the app’s agreed gate) exits 0.
-- [x] Git tag `app-v1` points at that commit on the branch used for this work. A captured tree listing or stamp note exists for later material hooks.
-- [x] The test asserts `app/` layout, tag presence (or a documented freeze file listing the tag SHA), and a green check command. It does not start Claude.
+- [x] happy-app-directory-path-exact-unless-implementation: An `app/` directory (path exact unless Implementation Details rename it) holds the todo CLI sources, build, and the develop_*.v1 SPEC in use. Remaining develop_*.v1 milestones are IMPLEMENTED or ✅ DONE with tests; `just check` (or the app’s agreed gate) exits 0.
+- [x] happy-git-tag-app-v1-points-commit: Git tag `app-v1` points at that commit on the branch used for this work. A captured tree listing or stamp note exists for later material hooks.
+- [x] sad-test-asserts-app-layout-tag-presence: The test asserts `app/` layout, tag presence (or a documented freeze file listing the tag SHA), and a green check command. It does not start Claude.
 
 **Implementation Details:**
 
@@ -86,8 +86,8 @@ Implement the product against **develop_quality-gates-3.v1** (finish any PENDING
 
 **Acceptance Criteria:**
 
-- [x] develop_*.v2 milestones are implemented in `app/` with tests; output formats from outer.v15.M2a work as specified. Tag `app-v2` is set. A file-tree capture suitable for later workshop material exists (stamp, `TREE`, or committed snapshot under a named path).
-- [x] The test asserts tag `app-v2`, format-related tests or CLI fixtures, and the capture artifact. It does not start Claude.
+- [x] happy-develop-v2-milestones-implemented-app-tests: develop_*.v2 milestones are implemented in `app/` with tests; output formats from outer.v15.M2a work as specified. Tag `app-v2` is set. A file-tree capture suitable for later workshop material exists (stamp, `TREE`, or committed snapshot under a named path).
+- [x] sad-test-asserts-tag-app-v2-format: The test asserts tag `app-v2`, format-related tests or CLI fixtures, and the capture artifact. It does not start Claude.
 
 **Implementation Details:**
 
@@ -97,8 +97,8 @@ Implement the product against **develop_quality-gates-3.v1** (finish any PENDING
 
 **Acceptance Criteria:**
 
-- [x] develop_*.v3 milestones are implemented in `app/` with tests; config/env behavior matches outer.v15.M2b. Tag `app-v3` is set. Tree capture for later material exists.
-- [x] The test asserts tag `app-v3`, config-related tests, and the capture artifact. It does not start Claude.
+- [x] happy-develop-v3-milestones-implemented-app-tests: develop_*.v3 milestones are implemented in `app/` with tests; config/env behavior matches outer.v15.M2b. Tag `app-v3` is set. Tree capture for later material exists.
+- [x] sad-test-asserts-tag-app-v3-config: The test asserts tag `app-v3`, config-related tests, and the capture artifact. It does not start Claude.
 
 **Implementation Details:**
 
@@ -108,9 +108,9 @@ Implement the product against **develop_quality-gates-3.v1** (finish any PENDING
 
 **Acceptance Criteria:**
 
-- [x] develop_*.v4 milestones are implemented in `app/` with tests; due dates, priorities, tags, and assignees/emails behave as specified. Tag `app-v4` is set. Tree capture for later material exists.
-- [x] Commits during outer.v15.M3a–M3d that demonstrate useful abstractions or redundancy removal are listed or linkable (short log excerpt or note file) for curriculum reuse.
-- [x] The test asserts tag `app-v4`, domain-feature tests, capture artifact, and presence of the commit/note list. It does not start Claude.
+- [x] happy-develop-v4-milestones-implemented-app-tests: develop_*.v4 milestones are implemented in `app/` with tests; due dates, priorities, tags, and assignees/emails behave as specified. Tag `app-v4` is set. Tree capture for later material exists.
+- [x] happy-commits-outer-v15-m3a-m3d-demonstrate: Commits during outer.v15.M3a–M3d that demonstrate useful abstractions or redundancy removal are listed or linkable (short log excerpt or note file) for curriculum reuse.
+- [x] sad-test-asserts-tag-app-v4-domain: The test asserts tag `app-v4`, domain-feature tests, capture artifact, and presence of the commit/note list. It does not start Claude.
 
 **Implementation Details:**
 
@@ -123,9 +123,9 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] The chosen tool is wired into the build or a `just` recipe (name pinned in Implementation Details) and runs without network probing at check time when caches are warm.
-- [x] A first report artifact is captured (path named) from the app-v4 (or current) tree. The tool version/coordinate is pinned.
-- [x] The test runs the recipe on a fixture or the app tree and asserts the report file exists and is non-empty when duplicate fixtures are present (or documents the empty-report case). It does not start Claude.
+- [x] sad-chosen-tool-wired-build-recipe-name: The chosen tool is wired into the build or a `just` recipe (name pinned in Implementation Details) and runs without network probing at check time when caches are warm.
+- [x] happy-first-report-artifact-captured-path-named: A first report artifact is captured (path named) from the app-v4 (or current) tree. The tool version/coordinate is pinned.
+- [x] sad-test-runs-recipe-fixture-app-tree: The test runs the recipe on a fixture or the app tree and asserts the report file exists and is non-empty when duplicate fixtures are present (or documents the empty-report case). It does not start Claude.
 
 **Implementation Details:**
 
@@ -138,8 +138,8 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] A Claude skill (workshop material path named in Implementation Details) invokes the CPD/redundancy integration and presents the top findings ordered by size or impact (criterion states the ranking rule).
-- [x] The skill description triggers on redundancy / copy-paste / CPD language. The test asserts skill files and a dry-run or fixture-based ordering assertion. It does not start Claude.
+- [x] happy-claude-skill-workshop-material-path-named: A Claude skill (workshop material path named in Implementation Details) invokes the CPD/redundancy integration and presents the top findings ordered by size or impact (criterion states the ranking rule).
+- [x] sad-skill-description-triggers-redundancy-copy-paste: The skill description triggers on redundancy / copy-paste / CPD language. The test asserts skill files and a dry-run or fixture-based ordering assertion. It does not start Claude.
 
 **Implementation Details:**
 
@@ -149,8 +149,8 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] The recipe and/or skill accept parameters (CLI flags or env) to increase or decrease verbosity / report volume. Defaults stay quiet enough for CI.
-- [x] The test covers at least two verbosity levels with different output size or section presence. It does not start Claude.
+- [x] happy-recipe-skill-accept-parameters-cli-flags: The recipe and/or skill accept parameters (CLI flags or env) to increase or decrease verbosity / report volume. Defaults stay quiet enough for CI.
+- [x] sad-test-covers-least-two-verbosity-levels: The test covers at least two verbosity levels with different output size or section presence. It does not start Claude.
 
 **Implementation Details:**
 
@@ -161,8 +161,8 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] Maintainers can exclude or include paths/rules via config and/or suppress a finding with an explicit code comment (or equivalent) on a branch or region. Behavior is documented in the skill or WOW snippet.
-- [x] The test shows a suppressed duplicate no longer fails (or no longer appears at the default verbosity) and an unsuppressed one still does. It does not start Claude.
+- [x] happy-maintainers-exclude-include-paths-rules-config: Maintainers can exclude or include paths/rules via config and/or suppress a finding with an explicit code comment (or equivalent) on a branch or region. Behavior is documented in the skill or WOW snippet.
+- [x] sad-test-shows-suppressed-duplicate-longer-fails: The test shows a suppressed duplicate no longer fails (or no longer appears at the default verbosity) and an unsuppressed one still does. It does not start Claude.
 
 **Implementation Details:**
 
@@ -172,8 +172,8 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] Against the `app-v4` tree, the redundancy check runs and produces a report (fail or pass). Findings are recorded for outer.v15.M5b.
-- [x] The test asserts the command exit contract and report path for that tree. It does not start Claude.
+- [x] sad-app-v4-tree-redundancy-check-runs: Against the `app-v4` tree, the redundancy check runs and produces a report (fail or pass). Findings are recorded for outer.v15.M5b.
+- [x] sad-test-asserts-command-exit-contract-report: The test asserts the command exit contract and report path for that tree. It does not start Claude.
 
 **Implementation Details:**
 
@@ -183,9 +183,9 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] A new journey lesson (quality-gates-4 or the agreed id) uses the gate output and asks the participant to reduce findings; material includes the CPD wiring from outer.v15.M4.
-- [x] A skill (or extension of outer.v15.M4b) proposes concrete refactor moves when something is found: parameterize a function, introduce an abstraction, push code up/down the call hierarchy, or localize responsibility in the domain model.
-- [x] Expected observations name a quieter report after fixes. The test asserts lesson section, material paths, and skill guidance phrases. It does not start Claude.
+- [x] happy-new-journey-lesson-quality-gates-agreed: A new journey lesson (quality-gates-4 or the agreed id) uses the gate output and asks the participant to reduce findings; material includes the CPD wiring from outer.v15.M4.
+- [x] happy-skill-extension-outer-v15-m4b-proposes: A skill (or extension of outer.v15.M4b) proposes concrete refactor moves when something is found: parameterize a function, introduce an abstraction, push code up/down the call hierarchy, or localize responsibility in the domain model.
+- [x] sad-expected-observations-name-quieter-report-fixes: Expected observations name a quieter report after fixes. The test asserts lesson section, material paths, and skill guidance phrases. It does not start Claude.
 
 **Implementation Details:**
 
@@ -197,8 +197,8 @@ Add PMD CPD or another Java/Scala-usable copy/paste detector to the `app/` (or w
 
 **Acceptance Criteria:**
 
-- [x] On the agreed baseline tree (app-v4 after outer.v15.M5b fixes, or a tagged `app-v4-quiet`), the redundancy check exits 0 with no actionable findings at default verbosity (allowlisted/suppressed items documented).
-- [x] A baseline freeze (file or tag) prevents silent drift; refreshing it is deliberate. The test asserts exit 0 and baseline presence. It does not start Claude.
+- [x] happy-agreed-baseline-tree-app-v4-outer: On the agreed baseline tree (app-v4 after outer.v15.M5b fixes, or a tagged `app-v4-quiet`), the redundancy check exits 0 with no actionable findings at default verbosity (allowlisted/suppressed items documented).
+- [x] sad-baseline-freeze-file-tag-prevents-silent: A baseline freeze (file or tag) prevents silent drift; refreshing it is deliberate. The test asserts exit 0 and baseline presence. It does not start Claude.
 
 **Implementation Details:**
 

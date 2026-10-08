@@ -10,16 +10,16 @@ Follow the spec-driven development workflow.
 ## Workflow
 
 1. **Select Milestone**: Identify which milestone (e.g. `v4.M1a`) to implement from the active spec file
-2. **Review Acceptance Criteria**: Read all acceptance criteria for the milestone carefully. Run `scripts/tocmd --lines` on the active spec to locate the milestone heading.
-3. **Map AC → tests**: Add unit tests (preferred) and/or fixture-based integration tests that document each AC (no live network in CI)
+2. **Review Acceptance Criteria**: Read all acceptance criteria for the milestone carefully. Run `scripts/tocmd --lines` on the active spec to locate the milestone heading. Optionally `scripts/spec-acs <spec>` to list `AC1`… and slugs.
+3. **Map AC → tests**: Add unit tests (preferred) and/or fixture-based integration tests that document each AC (no live network in CI). Each AC needs **at least one** linked test (may be several); do **not require 1:1**. Put a fully-qualified AC id (FQ) in each test’s description so failure logs and `scripts/ac-bridge find` can see it — see SPEC.v26 **Reference: Description convention and tooling**.
 4. **Implement**: Write code following TDD principles and project rules
 5. **Verify Acceptance Criteria**:
    - Check each acceptance criterion via those tests and/or automated scripts
    - Run the relevant test suites
    - Ensure all criteria are met
    - Set a criterion's box to `- [x]` only after that criterion's test passes, and leave `- [ ]` otherwise.
-6. **Document Implementation Details**: Add a headingless **Implementation Details:** subsection without '###' nor 'M<N>:' documenting any differences from the original spec, architectural decisions, or notable implementation choices. Headless subsections stay in this order: criteria, then details, each label alone on its line, details never before criteria.
-7. **Show how to try it**: Before asking the user to mark the milestone done, end the reply with one block per milestone just implemented. Name the milestone as `v<N>.M<id>`. List at most five shell commands that show the new behavior. Do not pad the list to five. Name the spec path and the test or script path to open next. Do not mark the milestone done.
+6. **Document Implementation Details and How to test**: Add headingless **Implementation Details:** then **How to test:** (no `###`, no `M<N>:`). Headless subsections stay in this order: criteria, then details, then how to test (optional), each label alone on its line; details never before criteria; how to test last when present. Write both together after the boxes are set. How to test is optional in `scripts/spec-check` but usual for `/implement`: put at least one shell command, or when commands are a poor fit (UI, coarse milestones) an informal sequence of steps, or both — keep it short.
+7. **Show how to try it**: Before asking the user to mark the milestone done, end the reply with one short block per milestone just implemented that points at the spec’s **How to test:** (or repeats its commands/steps). Name the milestone as `v<N>.M<id>`. Do not mark the milestone done.
 8. **User Confirmation**: Only when the user explicitly confirms the milestone is complete, mark it as done
 9. **Mark as Done**: Update the leaf heading to `(Status: ✅ DONE)` — **ONLY after user explicitly confirms completion**
 

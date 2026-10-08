@@ -20,5 +20,11 @@ lazy val root = (project in file("."))
       "org.typelevel" %% "munit-cats-effect" % "2.0.0" % Test,
       "org.scalameta" %% "munit-scalacheck" % "1.0.0" % Test
     ),
-    testFrameworks += new TestFramework("munit.Framework")
+    testFrameworks += new TestFramework("munit.Framework"),
+    // outer.v28.M1-scala: parallel unit suites, capped at 4
+    Test / parallelExecution := true,
+    Global / concurrentRestrictions += Tags.limit(Tags.Test, 4),
+    // SPEC.v30: opt-in via `sbt coverage test coverageReport` /
+    // `scripts/coverage-scan scala` — not part of `just check`.
+    coverageFailOnMinimum := false
   )

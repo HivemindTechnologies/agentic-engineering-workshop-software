@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: storefront-TO-catalog-api
+  description: Storefront reads product catalog over HTTP
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/storefront-TO-catalog-api/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/storefront-TO-catalog-api
+    backstage.io/techdocs-ref: dir:./docs/storefront-TO-catalog-api
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/storefront-TO-catalog-api
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  definition: |
+    openapi: 3.0.0
+    info:
+      title: Catalog API
+      version: 1.0.0
+    paths:
+      /products:
+        get:
+          summary: List products for a tenant

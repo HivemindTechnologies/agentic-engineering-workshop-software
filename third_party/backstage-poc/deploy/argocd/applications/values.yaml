@@ -1,0 +1,17 @@
+# Generic Helm values for demo deployment (customize per environment).
+
+image:
+  repository: backstage-poc
+  tag: latest
+
+backstage:
+  app:
+    title: Backstage Architecture Coordinates Demo
+  backend:
+    baseUrl: https://backstage.example.com
+  app:
+    baseUrl: https://backstage.example.com
+  cors:
+    origin: https://backstage.example.com
+
+host: backstage.example.com

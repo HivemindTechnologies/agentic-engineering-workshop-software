@@ -6,14 +6,6 @@
 <!-- backing-lesson: refine-4 -->
 <!-- steckbrief:generated -->
 
-**Last run**
-
-- Minimum Runtime: 01:41
-- Last Token Usage: 203.6k
-- Results: `workshop/results/refine-4/2026-09-29-11-39-09`
-- Material: `workshop/material/refine-4/`
-- develop: `develop/`
-
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`
      unless you pass `--overwrite`. Keep slide separators (`----` / `---`)
@@ -67,8 +59,8 @@ just claude
 
 ```plaintext
 /refine a docs/specs/SPEC.v1-todo-list-cli-mvp.md for a todo list CLI.
-Scala 3, pure FP, Cats, ways of working in @docs/rules/WOW.md, and just
-check runs the tests. Commands are add, list, done, and remove. The
+Scala 3, pure FP, Cats, ways of working in @docs/rules/WOW.md, and
+just check runs the tests. Commands are add, list, done, and remove. The
 store is one YAML file, todos.yaml, read and written with
 org.virtuslab::scala-yaml, in the current directory. No color, no table,
 no Markdown.

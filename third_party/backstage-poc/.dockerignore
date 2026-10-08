@@ -1,0 +1,18 @@
+# Build context is repo root; only backstage-app/ + catalog-entities/ matter for the image.
+.git
+.github
+.cursor
+repos
+docs
+**/.DS_Store
+.env
+*.md
+
+# Match backstage-app/.dockerignore (paths relative to repo root)
+backstage-app/dist-types
+backstage-app/node_modules
+backstage-app/packages/*/dist
+backstage-app/packages/*/node_modules
+backstage-app/plugins/*/dist
+backstage-app/plugins/*/node_modules
+backstage-app/*.local.yaml

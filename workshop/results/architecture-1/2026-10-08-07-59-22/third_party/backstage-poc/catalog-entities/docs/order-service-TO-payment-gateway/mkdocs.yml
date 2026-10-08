@@ -1,0 +1,7 @@
+site_name: order-service-TO-payment-gateway
+site_description: Order service captures payment on checkout
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

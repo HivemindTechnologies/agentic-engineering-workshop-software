@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Structural validation for .claude/skills/*/SKILL.md (v22.M2 + Anthropic basics).
+
+Enforces the basic structural rules from Anthropic's Complete Guide to Building
+Skills for Claude / skill-creator quick_validate:
+
+- SKILL.md present (exact name)
+- YAML frontmatter with --- delimiters
+- Allowed frontmatter keys only
+- name: required, kebab-case, ≤64, matches folder, no reserved tokens
+- description: required, non-empty, ≤1024, no XML angle brackets
+- compatibility (optional): string ≤500
+- folder: kebab-case; no README.md inside the skill folder
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SKILLS = ROOT / ".claude" / "skills"
+
+FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+ALLOWED_PROPERTIES = frozenset(
+    {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
+)
+NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+RESERVED_NAME_TOKENS = ("claude", "anthropic")
+
+
+def parse_frontmatter(text: str) -> dict[str, str] | None:
+    match = FRONTMATTER.match(text)
+    if not match:
+        return None
+    data: dict[str, str] = {}
+    key: str | None = None
+    chunks: list[str] = []
+    for raw in match.group(1).splitlines():
+        if not raw.strip():
+            continue
+        if re.match(r"^[A-Za-z0-9_-]+:", raw) and not raw.startswith(" "):
+            if key is not None:
+                data[key] = "\n".join(chunks).strip().strip("\"'")
+            key, _, rest = raw.partition(":")
+            key = key.strip()
+            rest = rest.strip()
+            if rest in (">", ">-", "|", "|-"):
+                chunks = []
+            else:
+                chunks = [rest.strip("\"'")] if rest else []
+        elif key is not None and (raw.startswith(" ") or raw.startswith("\t")):
+            chunks.append(raw.strip().strip("\"'"))
+        else:
+            return None
+    if key is not None:
+        data[key] = "\n".join(chunks).strip().strip("\"'")
+    return data
+
+
+def validate_name(name: str, folder: str) -> list[str]:
+    errors: list[str] = []
+    if not name:
+        errors.append(f"{folder}: missing or empty frontmatter key 'name'")
+        return errors
+    if not NAME_RE.fullmatch(name):
+        errors.append(
+            f"{folder}: name {name!r} must be kebab-case "
+            "(lowercase letters, digits, single hyphens; no leading/trailing/--)"
+        )
+    if len(name) > 64:
+        errors.append(
+            f"{folder}: name is too long ({len(name)} characters). Maximum is 64."
+        )
+    lowered = name.lower()
+    for token in RESERVED_NAME_TOKENS:
+        if token in lowered:
+            errors.append(
+                f"{folder}: name {name!r} must not contain reserved token {token!r}"
+            )
+    if name != folder:
+        errors.append(
+            f"{folder}: frontmatter name {name!r} does not match folder basename"
+        )
+    return errors
+
+
+def validate_description(description: str, folder: str) -> list[str]:
+    errors: list[str] = []
+    if not description:
+        errors.append(f"{folder}: missing or empty frontmatter key 'description'")
+        return errors
+    if "<" in description or ">" in description:
+        errors.append(
+            f"{folder}: description cannot contain angle brackets (< or >)"
+        )
+    if len(description) > 1024:
+        errors.append(
+            f"{folder}: description is too long ({len(description)} characters). "
+            "Maximum is 1024."
+        )
+    return errors
+
+
+def validate_skill(skill_dir: Path) -> list[str]:
+    errors: list[str] = []
+    folder = skill_dir.name
+    if not NAME_RE.fullmatch(folder):
+        errors.append(
+            f"{folder}: skill folder must be kebab-case "
+            "(lowercase letters, digits, single hyphens)"
+        )
+    readme = skill_dir / "README.md"
+    if readme.is_file():
+        errors.append(
+            f"{folder}: do not include README.md inside the skill folder "
+            "(put docs in SKILL.md or references/)"
+        )
+    skill_md = skill_dir / "SKILL.md"
+    if not skill_md.is_file():
+        # Case-sensitive exact name; report near-misses if present.
+        near = [p.name for p in skill_dir.iterdir() if p.name.lower() == "skill.md"]
+        if near:
+            return [f"{folder}: SKILL.md not found (found {near[0]!r}; name is case-sensitive)"]
+        return [f"{folder}: missing SKILL.md"]
+    text = skill_md.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        return [f"{folder}: SKILL.md has no YAML frontmatter (must start with ---)"]
+    fm = parse_frontmatter(text)
+    if fm is None:
+        return [f"{folder}: SKILL.md has no parseable YAML frontmatter"]
+    unexpected = sorted(set(fm) - ALLOWED_PROPERTIES)
+    if unexpected:
+        errors.append(
+            f"{folder}: unexpected frontmatter key(s): {', '.join(unexpected)}. "
+            f"Allowed: {', '.join(sorted(ALLOWED_PROPERTIES))}"
+        )
+    errors.extend(validate_name(fm.get("name", "").strip(), folder))
+    errors.extend(validate_description(fm.get("description", "").strip(), folder))
+    compatibility = fm.get("compatibility", "")
+    if compatibility:
+        if len(compatibility) > 500:
+            errors.append(
+                f"{folder}: compatibility is too long ({len(compatibility)} characters). "
+                "Maximum is 500."
+            )
+    return errors
+
+
+def iter_skill_dirs(skills_root: Path) -> list[Path]:
+    if not skills_root.is_dir():
+        return []
+    return sorted(p for p in skills_root.iterdir() if p.is_dir() and not p.name.startswith("."))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "skills_root",
+        nargs="?",
+        default=str(DEFAULT_SKILLS),
+        help="directory containing skill folders (default: .claude/skills)",
+    )
+    args = parser.parse_args(argv)
+    root = Path(args.skills_root)
+    if not root.is_dir():
+        print(f"skill-check: not a directory: {root}", file=sys.stderr)
+        return 2
+    dirs = iter_skill_dirs(root)
+    if not dirs:
+        print(f"skill-check: no skill folders under {root}", file=sys.stderr)
+        return 1
+    all_errors: list[str] = []
+    for skill_dir in dirs:
+        all_errors.extend(validate_skill(skill_dir))
+    for err in all_errors:
+        print(err, file=sys.stderr)
+    if all_errors:
+        return 1
+    print(f"skill-check: {len(dirs)} skill(s) ok")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

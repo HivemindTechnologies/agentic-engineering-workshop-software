@@ -1,0 +1,9 @@
+# Used when build context is backstage-app/ only. Repo-root builds use /.dockerignore.
+# Multi-stage build: ignore build output and deps on host, keep source
+dist-types
+node_modules
+packages/*/dist
+packages/*/node_modules
+plugins/*/dist
+plugins/*/node_modules
+*.local.yaml

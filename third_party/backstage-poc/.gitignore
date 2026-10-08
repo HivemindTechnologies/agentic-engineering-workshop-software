@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Backstage
+backstage-app/node_modules/
+backstage-app/.yarn/cache/
+backstage-app/.yarn/install-state.gz
+backstage-app/dist/
+backstage-app/packages/*/dist/
+backstage-app/packages/app/dist/
+backstage-app/dist-types/
+backstage-app/packages/*/node_modules/
+
+# SQLite / local DB
+*.sqlite

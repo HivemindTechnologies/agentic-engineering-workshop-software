@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-events-topic
+  description: Kafka topic for order lifecycle events (demo)
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/orders-events-topic/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/orders-events-topic
+    backstage.io/techdocs-ref: dir:./docs/orders-events-topic
+    demo.example.com/topic.pattern: '{env}.orders.events.{tenantId}'
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/orders-events-topic
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://kafka.demo.example.com/{env}/topics/{env}.orders.events.{tenantId}
+      title: tenant topic (demo)
+      icon: kafka
+spec:
+  type: kafka-topic
+  owner: platform-team
+  system: ecommerce-platform

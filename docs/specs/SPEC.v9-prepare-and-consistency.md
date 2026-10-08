@@ -14,12 +14,12 @@ The full rebuild stays the default. `keep=yes` starts from the lesson `develop/`
 
 **Acceptance Criteria:**
 
-- [x] `just prepare <lesson>` deletes `develop/`, rebuilds from `00-base` through that lesson, and prints the lesson, as it does today. It records that lesson as the one `develop/` is prepared to.
-- [x] `just prepare <lesson> keep=yes` does not delete `develop/`, does not run `git init`, and does not remove `develop/.claude-home`. It applies each delta strictly after the recorded lesson, through `<lesson>`, in journey order, and then records `<lesson>`.
-- [x] The record is one lesson id in a file outside `develop/`. `develop/` does not contain that file. A delta that copies nothing still advances the record.
-- [x] `keep=yes` when the record is missing, names an unknown lesson, or names a lesson that is not the recorded lesson or after it, exits non-zero, prints the reason, and leaves `develop/` unchanged.
-- [x] `keep=yes` when `<lesson>` is the recorded lesson changes nothing and exits 0.
-- [x] The test points the work directory at a temporary directory. It does not modify this repository's `develop/`, and it does not start Claude.
+- [x] happy-prepare-lesson-deletes-develop-rebuilds-00: `just prepare <lesson>` deletes `develop/`, rebuilds from `00-base` through that lesson, and prints the lesson, as it does today. It records that lesson as the one `develop/` is prepared to.
+- [x] sad-prepare-lesson-keep-yes-delete-develop: `just prepare <lesson> keep=yes` does not delete `develop/`, does not run `git init`, and does not remove `develop/.claude-home`. It applies each delta strictly after the recorded lesson, through `<lesson>`, in journey order, and then records `<lesson>`.
+- [x] sad-record-one-lesson-id-file-outside: The record is one lesson id in a file outside `develop/`. `develop/` does not contain that file. A delta that copies nothing still advances the record.
+- [x] sad-keep-yes-record-missing-names-unknown: `keep=yes` when the record is missing, names an unknown lesson, or names a lesson that is not the recorded lesson or after it, exits non-zero, prints the reason, and leaves `develop/` unchanged.
+- [x] happy-keep-yes-lesson-recorded-lesson-changes: `keep=yes` when `<lesson>` is the recorded lesson changes nothing and exits 0.
+- [x] sad-test-points-work-directory-temporary-directory: The test points the work directory at a temporary directory. It does not modify this repository's `develop/`, and it does not start Claude.
 
 **Implementation Details:**
 
@@ -34,13 +34,13 @@ The similarity is computed in the script. Character trigrams are the embedding. 
 
 **Acceptance Criteria:**
 
-- [x] `just term-drift` reads three sources and nothing else: the fenced prompt under each `*PROMPT TO TEST*` in `workshop/JOURNEY.md`, the bullets under each `*EXPECTED OBSERVATIONS*` in that file, and the text files under `workshop/material/`. It does not read `workshop/results/`, it does not prepare `develop/`, and it does not start Claude.
-- [x] A token is a lowercase run of letters, digits, and dots. Tokens shorter than four characters are dropped. A fixed stopword list is dropped. The list is in the script, not in the corpus.
-- [x] Two tokens form a cluster when their Levenshtein distance is 1, or when the cosine of their character-trigram vectors is at least `+0.8500`. A token and the same token plus a trailing `s` is reported as `plural`, not as an edit. The cosine prints as a sign and four decimal places. The distance prints as an integer.
-- [x] The command prints one line per cluster: the two tokens, the lesson or material path each came from, `plural` or `edit` or `cosine`, and the score. The lines are sorted by token, then by path. A second run on the same corpus prints the same bytes.
-- [x] A cluster whose two tokens are listed in `workshop/term-drift-natural.txt` does not fail the command. A cluster whose tokens are listed in `workshop/term-drift-pinned.txt` fails the command. A cluster listed in neither file fails the command. Both files are one pair per line, the two tokens separated by a single space, sorted.
-- [x] A fixture whose only pair is `file` and `files`, listed as natural, exits 0. A fixture whose only pair is `todo.yaml` and `todos.yaml`, listed as pinned, exits non-zero and names both tokens. A fixture with `store` and `database` prints no cluster. The test supplies the texts and the two list files. It does not call an embedding service, and it does not start Claude.
-- [x] Run on the tree as it is today, before M3 through M6, the command reports the pair `todo.yaml` `todos.yaml` and exits non-zero. That output is kept as the reproduction those milestones refer to.
+- [x] sad-term-drift-reads-three-sources-nothing: `just term-drift` reads three sources and nothing else: the fenced prompt under each `*PROMPT TO TEST*` in `workshop/JOURNEY.md`, the bullets under each `*EXPECTED OBSERVATIONS*` in that file, and the text files under `workshop/material/`. It does not read `workshop/results/`, it does not prepare `develop/`, and it does not start Claude.
+- [x] happy-token-lowercase-run-letters-digits-dots: A token is a lowercase run of letters, digits, and dots. Tokens shorter than four characters are dropped. A fixed stopword list is dropped. The list is in the script, not in the corpus.
+- [x] happy-two-tokens-form-cluster-levenshtein-distance: Two tokens form a cluster when their Levenshtein distance is 1, or when the cosine of their character-trigram vectors is at least `+0.8500`. A token and the same token plus a trailing `s` is reported as `plural`, not as an edit. The cosine prints as a sign and four decimal places. The distance prints as an integer.
+- [x] happy-command-prints-one-line-per-cluster: The command prints one line per cluster: the two tokens, the lesson or material path each came from, `plural` or `edit` or `cosine`, and the score. The lines are sorted by token, then by path. A second run on the same corpus prints the same bytes.
+- [x] sad-cluster-whose-two-tokens-listed-workshop: A cluster whose two tokens are listed in `workshop/term-drift-natural.txt` does not fail the command. A cluster whose tokens are listed in `workshop/term-drift-pinned.txt` fails the command. A cluster listed in neither file fails the command. Both files are one pair per line, the two tokens separated by a single space, sorted.
+- [x] sad-fixture-whose-pair-file-files-listed: A fixture whose only pair is `file` and `files`, listed as natural, exits 0. A fixture whose only pair is `todo.yaml` and `todos.yaml`, listed as pinned, exits non-zero and names both tokens. A fixture with `store` and `database` prints no cluster. The test supplies the texts and the two list files. It does not call an embedding service, and it does not start Claude.
+- [x] happy-run-tree-today-m3-through-m6: Run on the tree as it is today, before M3 through M6, the command reports the pair `todo.yaml` `todos.yaml` and exits non-zero. That output is kept as the reproduction those milestones refer to.
 
 **Implementation Details:**
 
@@ -54,11 +54,11 @@ Runs split on `todo.yaml` and `todos.yaml`. The name the journey hands the parti
 
 **Acceptance Criteria:**
 
-- [x] A search of `workshop/JOURNEY.md` and `workshop/material/` finds the filename `todos.yaml` and does not find the filename `todo.yaml`.
-- [x] Each `workshop/results/<lesson>/JUDGE.md` that names the store file names `todos.yaml`. Files under `judgements/` and stamped trees are not edited.
-- [x] A lesson prompt that does not mention the store is left unchanged.
-- [x] After this milestone, `just term-drift` no longer reports the pair `todo.yaml` `todos.yaml`. That pair stays listed in `workshop/term-drift-pinned.txt`, so it fails again when it returns.
-- [x] The test is a search of those paths. It does not start Claude.
+- [x] sad-search-workshop-journey-md-workshop-material: A search of `workshop/JOURNEY.md` and `workshop/material/` finds the filename `todos.yaml` and does not find the filename `todo.yaml`.
+- [x] happy-workshop-results-lesson-judge-md-names: Each `workshop/results/<lesson>/JUDGE.md` that names the store file names `todos.yaml`. Files under `judgements/` and stamped trees are not edited.
+- [x] sad-lesson-prompt-mention-store-left-unchanged: A lesson prompt that does not mention the store is left unchanged.
+- [x] sad-milestone-term-drift-longer-reports-pair: After this milestone, `just term-drift` no longer reports the pair `todo.yaml` `todos.yaml`. That pair stays listed in `workshop/term-drift-pinned.txt`, so it fails again when it returns.
+- [x] sad-test-search-those-paths-start-claude: The test is a search of those paths. It does not start Claude.
 
 **Implementation Details:**
 
@@ -71,11 +71,11 @@ The library is `org.virtuslab::scala-yaml`. It is named where the participant fi
 
 **Acceptance Criteria:**
 
-- [x] The fenced prompt of `refine-1` contains `org.virtuslab::scala-yaml` and `todos.yaml`. The expected observations of that lesson say the spec states that library and that filename.
-- [x] `workshop/material/refine-4/docs/rules/WOW.md` names `org.virtuslab::scala-yaml` in its stack section and names no other YAML library.
-- [x] A search of `workshop/JOURNEY.md` and `workshop/material/` finds no `circe-yaml`, no `SnakeYAML`, and no `snakeyaml`. Every `scala-yaml` in those trees is the `org.virtuslab` coordinate.
-- [x] `workshop/results/refine-1/JUDGE.md` requires the spec to state that library and `todos.yaml`. Stamped trees and judgement files are not edited.
-- [x] The test is a search of those paths. It does not start Claude.
+- [x] happy-fenced-prompt-refine-contains-org-virtuslab: The fenced prompt of `refine-1` contains `org.virtuslab::scala-yaml` and `todos.yaml`. The expected observations of that lesson say the spec states that library and that filename.
+- [x] happy-workshop-material-refine-docs-rules-wow: `workshop/material/refine-4/docs/rules/WOW.md` names `org.virtuslab::scala-yaml` in its stack section and names no other YAML library.
+- [x] happy-search-workshop-journey-md-workshop-material: A search of `workshop/JOURNEY.md` and `workshop/material/` finds no `circe-yaml`, no `SnakeYAML`, and no `snakeyaml`. Every `scala-yaml` in those trees is the `org.virtuslab` coordinate.
+- [x] happy-workshop-results-refine-judge-md-requires: `workshop/results/refine-1/JUDGE.md` requires the spec to state that library and `todos.yaml`. Stamped trees and judgement files are not edited.
+- [x] sad-test-search-those-paths-start-claude: The test is a search of those paths. It does not start Claude.
 
 **Implementation Details:**
 
@@ -89,10 +89,10 @@ Expected. `CLAUDE.md` does not contain the lesson prompt. Where WOW.md is in the
 
 **Acceptance Criteria:**
 
-- [x] Before any edit for this milestone, one test fails on the current tree. It fails because `workshop/material/00-base/CLAUDE.md` contains "A command-line todo list in Scala 3. Pure functional core, Cats Effect at the edge, one YAML file as the store.", and because `workshop/material/refine-5/CLAUDE.md` and `workshop/material/refine-7/CLAUDE.md` contain "pure FP, fail fast, illegal states unrepresentable, outcomes in the return type, TDD, no mocks." That failure is the reproduction. The test does not start Claude.
-- [x] The same test passes only after the fix. No `CLAUDE.md` under `workshop/material/` contains that sentence. `workshop/material/00-base/CLAUDE.md` does not name `docs/rules/WOW.md`, because that file is not in the tree until refine-4. `workshop/material/refine-5/CLAUDE.md` and `workshop/material/refine-7/CLAUDE.md` each contain `docs/rules/WOW.md` and say that file is binding, and neither contains the paraphrase.
-- [x] Putting the observed sentence back into `workshop/material/00-base/CLAUDE.md` makes the same test fail again.
-- [x] A `JUDGE.md` that requires a spec or a file to contain the observed sentence or the paraphrase is updated in this milestone so that it requires the expected wording instead. A `JUDGE.md` that does not require either is left unchanged. Stamped trees and files under `judgements/` are not edited.
+- [x] sad-edit-milestone-one-test-fails-current: Before any edit for this milestone, one test fails on the current tree. It fails because `workshop/material/00-base/CLAUDE.md` contains "A command-line todo list in Scala 3. Pure functional core, Cats Effect at the edge, one YAML file as the store.", and because `workshop/material/refine-5/CLAUDE.md` and `workshop/material/refine-7/CLAUDE.md` contain "pure FP, fail fast, illegal states unrepresentable, outcomes in the return type, TDD, no mocks." That failure is the reproduction. The test does not start Claude.
+- [x] sad-test-passes-fix-claude-md-workshop: The same test passes only after the fix. No `CLAUDE.md` under `workshop/material/` contains that sentence. `workshop/material/00-base/CLAUDE.md` does not name `docs/rules/WOW.md`, because that file is not in the tree until refine-4. `workshop/material/refine-5/CLAUDE.md` and `workshop/material/refine-7/CLAUDE.md` each contain `docs/rules/WOW.md` and say that file is binding, and neither contains the paraphrase.
+- [x] sad-putting-observed-sentence-back-workshop-material: Putting the observed sentence back into `workshop/material/00-base/CLAUDE.md` makes the same test fail again.
+- [x] sad-judge-md-requires-spec-file-contain: A `JUDGE.md` that requires a spec or a file to contain the observed sentence or the paraphrase is updated in this milestone so that it requires the expected wording instead. A `JUDGE.md` that does not require either is left unchanged. Stamped trees and files under `judgements/` are not edited.
 
 **Implementation Details:**
 
@@ -106,10 +106,10 @@ Expected. The prompt the participant sees before refine-6 names `todos.yaml`, an
 
 **Acceptance Criteria:**
 
-- [x] Before any edit for this milestone, one test fails on the current tree. It fails because a fenced prompt from `refine-1` through `refine-5` contains `todo.yaml`, or because `workshop/material/refine-6/docs/specs/SPEC.v1-todo-list-cli-mvp.md` and that prompt name different store files. That failure is the reproduction. The test does not start Claude.
-- [x] The same test passes only after the fix. Every fenced prompt in `workshop/JOURNEY.md` from `refine-1` through `refine-5` that names a store file names `todos.yaml` and does not name `todo.yaml`. The expected observations of `refine-1` say `todos.yaml`. `workshop/material/refine-6/docs/specs/SPEC.v1-todo-list-cli-mvp.md` contains `todos.yaml` and does not contain `todo.yaml`. No file under `workshop/material/implement-1/` contains `todo.yaml`.
-- [x] Putting `todo.yaml` back into the refine-1 prompt makes the same test fail again.
-- [x] A `JUDGE.md` that requires `todo.yaml` for one of these lessons is updated in this milestone so that it requires `todos.yaml`. A `JUDGE.md` that does not name a store file is left unchanged. Stamped trees and files under `judgements/` are not edited.
+- [x] sad-edit-milestone-one-test-fails-current: Before any edit for this milestone, one test fails on the current tree. It fails because a fenced prompt from `refine-1` through `refine-5` contains `todo.yaml`, or because `workshop/material/refine-6/docs/specs/SPEC.v1-todo-list-cli-mvp.md` and that prompt name different store files. That failure is the reproduction. The test does not start Claude.
+- [x] sad-test-passes-fix-fenced-prompt-workshop: The same test passes only after the fix. Every fenced prompt in `workshop/JOURNEY.md` from `refine-1` through `refine-5` that names a store file names `todos.yaml` and does not name `todo.yaml`. The expected observations of `refine-1` say `todos.yaml`. `workshop/material/refine-6/docs/specs/SPEC.v1-todo-list-cli-mvp.md` contains `todos.yaml` and does not contain `todo.yaml`. No file under `workshop/material/implement-1/` contains `todo.yaml`.
+- [x] sad-putting-todo-yaml-back-refine-prompt: Putting `todo.yaml` back into the refine-1 prompt makes the same test fail again.
+- [x] sad-judge-md-requires-todo-yaml-one: A `JUDGE.md` that requires `todo.yaml` for one of these lessons is updated in this milestone so that it requires `todos.yaml`. A `JUDGE.md` that does not name a store file is left unchanged. Stamped trees and files under `judgements/` are not edited.
 
 **Implementation Details:**
 
@@ -121,11 +121,11 @@ Expected. The prompt the participant sees before refine-6 names `todos.yaml`, an
 
 **Acceptance Criteria:**
 
-- [x] Every lesson in `workshop/JOURNEY.md` is a top-level heading `# <slug>: <title>`. There is no `# Refine` heading and no `# Implement` heading. A heading that is not a lesson stays out of the order.
-- [x] `scripts/lesson-order` prints one lesson id per line, in file order, by reading those headings. It is awk. `just prepare`, `just simulate`, and `just validate` use that list and no longer hardcode the lesson names.
-- [x] The Python scripts that walk the journey (`lesson-status`, `instruct`, `judge-given`, `prompt-distance`, `term-drift`, `ambiguity-check`, `participant-session`) read the same heading shape and the same order. They do not keep a separate `ORDER` tuple of lesson ids.
-- [x] `just prepare <lesson>` still prints that lesson's section. A lesson heading with no `_delta-<slug>` recipe fails when prepare reaches it.
-- [x] The test supplies a fixture journey and asserts the printed order and the section boundaries. It does not start Claude.
+- [x] happy-lesson-workshop-journey-md-top-level: Every lesson in `workshop/JOURNEY.md` is a top-level heading `# <slug>: <title>`. There is no `# Refine` heading and no `# Implement` heading. A heading that is not a lesson stays out of the order.
+- [x] happy-scripts-lesson-order-prints-one-lesson: `scripts/lesson-order` prints one lesson id per line, in file order, by reading those headings. It is awk. `just prepare`, `just simulate`, and `just validate` use that list and no longer hardcode the lesson names.
+- [x] happy-python-scripts-walk-journey-lesson-status: The Python scripts that walk the journey (`lesson-status`, `instruct`, `judge-given`, `prompt-distance`, `term-drift`, `ambiguity-check`, `participant-session`) read the same heading shape and the same order. They do not keep a separate `ORDER` tuple of lesson ids.
+- [x] sad-prepare-lesson-still-prints-lesson-section: `just prepare <lesson>` still prints that lesson's section. A lesson heading with no `_delta-<slug>` recipe fails when prepare reaches it.
+- [x] sad-test-supplies-fixture-journey-asserts-printed: The test supplies a fixture journey and asserts the printed order and the section boundaries. It does not start Claude.
 
 **Implementation Details:**
 

@@ -1,0 +1,30 @@
+# Workshop overrides (v20) — avoid host port 3000 (often Grafana).
+# Loaded by `just architecture-backstage-start` in addition to app-config.yaml.
+
+app:
+  baseUrl: http://localhost:3030
+
+backend:
+  cors:
+    origin: http://localhost:3030
+
+# No Docker for TechDocs generate (workshop path). Needs mkdocs + mkdocs-techdocs-core
+# on PATH ahead of flake mkdocs (flake has mkdocs/material only). Start prepends
+# .cache/techdocs-venv/bin after `just architecture-techdocs-deps`.
+techdocs:
+  builder: 'local'
+  generator:
+    runIn: 'local'
+  publisher:
+    type: 'local'
+
+# In-doc TechDocs search uses the Backstage Search API (Lunr), not MkDocs' search_index
+# in the Reader UI. Default techdocs collator is every 10m — too slow for demos after the
+# first Docs visit publishes the site. Re-collate often so "role" hits appear quickly (M3f).
+search:
+  collators:
+    techdocs:
+      schedule:
+        frequency: { seconds: 30 }
+        timeout: { minutes: 3 }
+        initialDelay: { seconds: 3 }

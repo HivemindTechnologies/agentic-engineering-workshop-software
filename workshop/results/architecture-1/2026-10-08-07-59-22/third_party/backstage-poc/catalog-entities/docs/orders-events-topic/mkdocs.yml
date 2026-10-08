@@ -1,0 +1,7 @@
+site_name: orders-events-topic
+site_description: Kafka topic for order lifecycle events (demo)
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

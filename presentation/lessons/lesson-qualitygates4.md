@@ -1,18 +1,10 @@
 # 🏝️ Quality Gates 4
 
-**Quiet the app under a redundancy gate.** The app grew steep features and now carries copy/paste debt. Wire the redundancy gate, run the skill, and refactor until the quiet report is empty.
+**Quiet the app under a redundancy gate.** The app gained features and now carries copy/paste debt. Wire the redundancy gate, run the skill, and refactor until the quiet report is empty.
 
 <!-- journey: quality-gates-4 -->
 <!-- backing-lesson: quality-gates-4 -->
 <!-- steckbrief:generated -->
-
-**Last run**
-
-- Minimum Runtime: 01:51
-- Last Token Usage: 485.3k
-- Results: `workshop/results/quality-gates-4/2026-09-30-09-12-10`
-- Material: `workshop/material/quality-gates-4/`
-- develop: `develop/`
 
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`
@@ -84,8 +76,8 @@ just claude
 *PROMPT TO TEST*
 
 ```plaintext
-check redundancies in the app sources and refactor until just
-check-redundancies --fail-on-findings is quiet
+check redundancies in the app sources and refactor until
+just check-redundancies --fail-on-findings is quiet
 ```
 
 *EXPECTED OBSERVATIONS*

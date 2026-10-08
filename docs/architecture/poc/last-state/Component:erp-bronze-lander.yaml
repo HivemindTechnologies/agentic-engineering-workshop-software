@@ -1,0 +1,28 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: erp-bronze-lander
+  description: Spark structured streaming job landing ERP product events into bronze
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/erp-bronze-lander/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/erp-bronze-lander
+    backstage.io/techdocs-ref: dir:./docs/erp-bronze-lander
+    demo.example.com/medallion-layer: bronze
+    demo.example.com/datasource: erp
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/erp-bronze-lander
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://ops.demo.example.com/{env}/tenants/{tenantId}/pipelines/erp-bronze-lander
+      title: pipeline dashboard (demo)
+      icon: dashboard
+spec:
+  type: spark-structured-stream
+  lifecycle: experimental
+  owner: platform-team
+  system: data-lake
+  # Linear data flow: reads external ERP, writes bronze Kafka + Iceberg (see ResourceRelationsProcessor).
+  producesTo:
+    - resource:default/erp-products-bronze-topic
+    - resource:default/erp-products-bronze-iceberg-table
+

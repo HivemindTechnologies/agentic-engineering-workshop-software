@@ -1,0 +1,33 @@
+%% kind: dependency
+%% source: Backstage Catalog Graph EXPORT MERMAID (POC), filtered to dependencyOf/providesApi/apiConsumedBy
+flowchart TB
+  classDef focus stroke-width:3px
+  classDef external stroke-dasharray: 5 5
+
+  storefront[storefront-web]
+  catalogApi[catalog-api]
+  cart[cart-service]
+  order[order-service]
+  inventory[inventory-service]
+  payment[payment-gateway]
+
+  apiStorefront[[storefront-TO-catalog-api<br/>«openapi»]]
+  apiCartInv[[cart-service-TO-inventory-service<br/>«openapi»]]
+  apiOrderPay[[order-service-TO-payment-gateway<br/>«openapi»]]
+
+  inventoryDb[(inventory-db<br/>«database»)]
+  ordersTopic[(orders-events-topic<br/>«kafka»)]
+
+  storefront --> apiStorefront
+  catalogApi --> apiStorefront
+  cart --> apiCartInv
+  inventory --> apiCartInv
+  order --> apiOrderPay
+  payment --> apiOrderPay
+  inventoryDb --> inventory
+  inventoryDb --> order
+  ordersTopic --> cart
+  ordersTopic --> order
+
+  class cart,order focus
+  class payment,apiOrderPay external

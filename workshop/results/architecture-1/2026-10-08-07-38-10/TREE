@@ -1,0 +1,228 @@
+.
+├── .claude
+│   ├── agents
+│   │   └── participant.md
+│   ├── commands
+│   ├── hooks
+│   │   └── log-prompt.sh
+│   ├── skills
+│   │   ├── backstage-architecture
+│   │   │   └── SKILL.md
+│   │   ├── check-redundancies
+│   │   │   └── SKILL.md
+│   │   ├── implement
+│   │   │   └── SKILL.md
+│   │   └── refine
+│   │       └── SKILL.md
+│   └── settings.json
+├── .githooks
+│   └── pre-commit
+├── .github
+│   └── workflows
+│       └── ci.yml
+├── docs
+│   ├── rules
+│   │   └── WOW.md
+│   ├── specs
+│   │   ├── SPEC.v1-todo-list-cli-mvp.md
+│   │   ├── SPEC.v2-todo-list-cli-output-formats.md
+│   │   ├── SPEC.v3-todo-list-cli-config.md
+│   │   └── SPEC.v4-todo-list-cli-planning.md
+│   └── PROMPTS.md
+├── project
+│   ├── build.properties
+│   └── plugins.sbt
+├── scripts
+│   ├── check-redundancies-cpd
+│   │   ├── project
+│   │   │   └── build.properties
+│   │   ├── src
+│   │   │   └── main
+│   │   │       └── scala
+│   │   │           └── CheckRedundancies.scala
+│   │   ├── .gitignore
+│   │   └── build.sbt
+│   ├── spec-check-scala
+│   │   ├── project
+│   │   │   └── build.properties
+│   │   ├── src
+│   │   │   └── main
+│   │   │       └── scala
+│   │   │           └── SpecCheck.scala
+│   │   ├── .gitignore
+│   │   ├── build.sbt
+│   │   └── run
+│   └── check-redundancies
+├── src
+│   ├── main
+│   │   ├── resources
+│   │   │   └── reference.conf
+│   │   └── scala
+│   │       ├── todo
+│   │       │   ├── config
+│   │       │   │   └── AppConfig.scala
+│   │       │   ├── core
+│   │       │   │   ├── Title.scala
+│   │       │   │   ├── Todo.scala
+│   │       │   │   ├── TodoId.scala
+│   │       │   │   └── Todos.scala
+│   │       │   ├── render
+│   │       │   │   └── Renderer.scala
+│   │       │   ├── store
+│   │       │   │   ├── Store.scala
+│   │       │   │   └── TodoRecord.scala
+│   │       │   ├── Cli.scala
+│   │       │   ├── Greeting.scala
+│   │       │   └── Main.scala
+│   │       └── .gitkeep
+│   └── test
+│       └── scala
+│           ├── todo
+│           │   ├── config
+│           │   │   └── AppConfigSuite.scala
+│           │   ├── core
+│           │   │   ├── TitleSuite.scala
+│           │   │   ├── TodosPropertySuite.scala
+│           │   │   └── TodosSuite.scala
+│           │   ├── render
+│           │   │   └── RendererSuite.scala
+│           │   ├── store
+│           │   │   └── StoreSuite.scala
+│           │   ├── CliSuite.scala
+│           │   └── GreetingSuite.scala
+│           └── .gitkeep
+├── third_party
+│   └── backstage-poc
+│       └── catalog-entities
+│           ├── docs
+│           │   ├── cart-service
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   ├── mkdocs.yml
+│           │   │   ├── OVERVIEW-LINKS.md
+│           │   │   ├── TECHDOCS-REFRESH.md
+│           │   │   └── TECHDOCS-SEARCH.md
+│           │   ├── cart-service-TO-inventory-service
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── catalog-api
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── erp-bronze-lander
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── erp-products-bronze-iceberg-table
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── erp-products-bronze-topic
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── inventory-db
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── inventory-service
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── order-service
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── order-service-TO-payment-gateway
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── orders-events-topic
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── payment-gateway
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── pim-bronze-lander
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── pim-products-bronze-iceberg-table
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── pim-products-bronze-topic
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── products-gold-iceberg-table
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── products-gold-topic
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── silver-enricher
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── silver-unifier
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── storefront-TO-catalog-api
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── storefront-web
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── unified-products-silver-iceberg-table
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   ├── unified-products-silver-topic
+│           │   │   ├── docs
+│           │   │   │   └── index.md
+│           │   │   └── mkdocs.yml
+│           │   └── MACRO-MICRO.md
+│           ├── API:cart-service-TO-inventory-service.yaml
+│           ├── API:elfride.yaml
+│           ├── API:order-service-TO-payment-gateway.yaml
+│           ├── API:storefront-TO-catalog-api.yaml
+│           ├── catalog.yaml
+│           ├── Component:cart-service.yaml
+│           ├── Component:catalog-api.yaml
+│           ├── Component:erp-bronze-lander.yaml
+│           ├── Component:inventory-service.yaml
+│           ├── Component:order-service.yaml
+│           ├── Component:payment-gateway.yaml
+│           ├── Component:pim-bronze-lander.yaml
+│           ├── Component:silver-enricher.yaml
+│           ├── Component:silver-unifier.yaml
+│           ├── Component:storefront-web.yaml
+│           ├── Group:platform-team.yaml
+│           ├── Resource:erp-products-bronze-iceberg-table.yaml
+│           ├── Resource:erp-products-bronze-topic.yaml
+│           ├── Resource:inventory-db.yaml
+│           ├── Resource:orders-events-topic.yaml
+│           ├── Resource:pim-products-bronze-iceberg-table.yaml
+│           ├── Resource:pim-products-bronze-topic.yaml
+│           ├── Resource:products-gold-iceberg-table.yaml
+│           ├── Resource:products-gold-topic.yaml
+│           ├── Resource:unified-products-silver-iceberg-table.yaml
+│           ├── Resource:unified-products-silver-topic.yaml
+│           ├── System:data-lake.yaml
+│           └── System:ecommerce-platform.yaml
+├── .gitignore
+├── .scalafmt.conf
+├── build.sbt
+├── CLAUDE.md
+├── justfile
+├── README.md
+└── session.jsonl

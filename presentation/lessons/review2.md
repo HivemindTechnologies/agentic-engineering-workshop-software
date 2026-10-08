@@ -1,68 +1,99 @@
-# 💡 Review 2
+# 💡 Review
 
-**The Review Cascade.** Gates judge what a machine can verify, an agent pass judges what only prose can state, the human judges intent.
-Each stage takes only what the previous one could not judge.
-
-----
-
-## What you are reviewing now
-
-<img src="assets/images/xkcd-1513-code-quality.png" alt="code described as being written by someone who has never seen code but has heard it described" class="comic">
-
-<p class="credit">xkcd 1513 “Code Quality” · CC BY-NC 2.5 · xkcd.com/1513</p>
+**Find the balance per repository.** No split of quality gates, agent review and human review fits every repository.
 
 ----
 
-## Three stages
+## Review once
 
-| stage | judges | authority |
+Do not watch every agent step.
+
+- **Before:** agree on the spec with the PO
+- **During:** quality gates check every commit
+- **After:** a human reviews the result once
+
+----
+
+## Put the process in the repo
+
+**A prompt reaches one agent once. A file in the repo reaches every agent, every time.**
+
+- **In a prompt:** "run the tests, then update the docs", typed anew for each task, sometimes forgotten
+- **In the repo:** the same steps written once, as a skill or a command
+- **A defect a reviewer catches:** write it into a rule, a skill or a gate, so nobody has to catch it again
+
+----
+
+## Who reviews what?
+
+| Reviewer | Judges | Authority |
 | --- | --- | --- |
-| **CI gates** | what a machine can verify, every diff | blocks the merge |
-| **An agent pass** | the same, plus what only prose can state | comments |
-| **The human** | the plan, and intent | owns the merge |
+| **Quality gates** | what a machine can verify | block the merge |
+| **Agent review** | prose rules, e.g. `WOW.md` | comments |
+| **Human** | the spec, its intent, the risky code | owns the merge |
+
+**How much effort each row gets depends on the project:** how likely a failure is, what a failure costs, how mature the code is, how many users it serves.
 
 ----
 
-## Agent: good at, bad at
+## How to review a spec
 
-| good at | bad at |
-| --- | --- |
-| missed error cases, unhandled nulls | is this the right feature? |
-| tests that do not test the thing | does this fit the architecture? |
-| inconsistent with nearby code | is the scope right? |
-| security-sensitive patterns | taste |
+Review the committed file.
+
+1. Check the goal in the title
+2. Go through the milestones
+3. Each acceptance criterion: testable, serves the goal
+4. Ask what it will **not** do; challenge it
+
+----
+
+## All tests passed?
+
+<img src="assets/images/monkeyuser-248-unit-tests.png" alt="a broken car pulled by a donkey, every part marked PASSED: so you assumed that this is the correct behavior" class="comic">
+
+<p class="credit">MonkeyUser · "Unit Tests" · monkeyuser.com/2022/unit-tests</p>
+
+**Who decided what the tests check?**
+
+----
+
+## Proposal: test each criterion
+
+An example:
+
+```text
+- [ ] v5.M1.AC3 a todo without a due date is never overdue
+test("v5.M1.AC3: a todo without a due date is never overdue")
+```
+
+- Each criterion gets an id: spec version or ticket (`JIRA-123`), milestone, criterion
+- A grep gate fails the build when an id has no test
+
+----
+
+## What does it do?
+
+<img src="assets/images/monkeyuser-266-ai-assistant.png" alt="I built it in two days using Copilot. What does it do? I don't know" class="comic">
+
+<p class="credit">MonkeyUser · "AI Assistant" · monkeyuser.com/2023/ai-assistant</p>
+
+**Which code would you still read line by line?**
 
 ----
 
 ## Diff size
 
-- Review quality collapses past a few hundred lines
-- A 1000-line PR gets rubber-stamped, by humans and agents alike
-- Too big to review means too big for one change
+An agent writes 1000 lines in minutes; you still review at most 400 per session.
+
+- Study: keep reviews under 200 lines, at most 400; larger reviews miss defects<br>
+  [SmartBear/Cisco, 2006](https://static0.smartbear.co/support/media/resources/cc/book/code-review-cisco-case-study.pdf)
+- Recommendation: about 100 lines per change is fine, 1000 is usually too large<br>
+  [Google Engineering Practices](https://google.github.io/eng-practices/review/developer/small-cls.html)
 
 ----
 
-## Why shape decides the effort
+<!-- .slide: class="quote-slide" -->
 
-- 5 independent functions: **5** things to check
-- 5 functions sharing one mutable store: **5 + up to 10** pairs
-- Hidden inputs turn addition into multiplication
+> For each desired change, make the change easy (warning: this may be hard), then make the easy change.
 
-Give the change a top: one file naming the steps in domain words.
-
----
-
-## 🛠️ Review 2
-
-Review the open PR yourself, then with an agent, and compare.
-
-1. Three minutes alone. Write your findings.
-2. Give the agent the diff. Ask for issues ranked by severity, with file:line.
-3. Triage its list: real, noise, already known. Note one thing each side missed.
-4. Post a review: your intent comments plus the confirmed findings.
-
-**Done when**
-
-- [ ] both sets of findings written down
-- [ ] every agent finding triaged
-- [ ] one posted review combining both
+<p class="quote-author"><a href="https://x.com/KentBeck/status/250733358307500032">Kent Beck, 2012</a></p>

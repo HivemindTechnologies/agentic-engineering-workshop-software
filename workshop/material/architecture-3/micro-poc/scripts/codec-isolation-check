@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Local copy of the physical-cut check (works inside prepare sandbox)."""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ORG = "org.virtuslab"
+ART = "scala-yaml"  # org.virtuslab::scala-yaml artifact
+YAML_DEP = re.compile(rf"""["']{re.escape(ORG)}["']\s*%%\s*["']{re.escape(ART)}["']""")
+YAML_IMPORT = re.compile(r"""import\s+org\.virtuslab\.yaml""")
+LAZY_VAL = re.compile(r"""lazy\s+val\s+(\w+)\s*=""")
+
+
+def project_blocks(build_text: str) -> dict[str, str]:
+    matches = list(LAZY_VAL.finditer(build_text))
+    blocks: dict[str, str] = {}
+    for i, match in enumerate(matches):
+        start = match.start()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(build_text)
+        blocks[match.group(1)] = build_text[start:end]
+    return blocks
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parents[1]
+    expect_fail = "--expect-fail" in sys.argv
+    build = root / "build.sbt"
+    errors: list[str] = []
+    if not build.is_file():
+        errors.append(f"missing {build}")
+    else:
+        text = build.read_text(encoding="utf-8")
+        blocks = project_blocks(text)
+        if "codec" not in blocks:
+            errors.append("missing lazy val codec")
+        if "cli" not in blocks:
+            errors.append("missing lazy val cli")
+        if "codec" in blocks and not YAML_DEP.search(blocks["codec"]):
+            errors.append("codec must declare org.virtuslab::scala-yaml")
+        if "cli" in blocks and YAML_DEP.search(blocks["cli"]):
+            errors.append("cli must NOT declare org.virtuslab::scala-yaml")
+        for name, block in blocks.items():
+            if name in {"codec", "root"}:
+                continue
+            if YAML_DEP.search(block):
+                errors.append(f"{name} must not declare org.virtuslab::scala-yaml")
+    cli_main = root / "cli" / "src" / "main"
+    if cli_main.is_dir():
+        for path in cli_main.rglob("*.scala"):
+            body = path.read_text(encoding="utf-8")
+            if YAML_IMPORT.search(body) or "org.virtuslab.yaml" in body:
+                errors.append(f"forbidden import in {path.relative_to(root)}")
+    if expect_fail:
+        if errors:
+            print("\n".join(f"expected violation: {e}" for e in errors))
+            return 0
+        print("expected violation missing", file=sys.stderr)
+        return 1
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    print(f"ok: physical codec isolation holds under {root}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

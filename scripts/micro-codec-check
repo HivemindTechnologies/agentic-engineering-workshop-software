@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Fail-closed physical cut for v29 multi-module codec POC.
+
+Usage:
+  scripts/micro-codec-check <micro-poc-root>
+  scripts/micro-codec-check <micro-poc-root> --expect-fail
+
+Checks:
+  1. build.sbt defines lazy val codec and lazy val cli
+  2. scala-yaml appears only in the codec project's settings block
+  3. cli source trees under cli/src/main do not import org.virtuslab.yaml
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ORG = "org.virtuslab"
+ART = "scala-yaml"  # org.virtuslab::scala-yaml artifact
+YAML_DEP = re.compile(rf"""["']{re.escape(ORG)}["']\s*%%\s*["']{re.escape(ART)}["']""")
+YAML_IMPORT = re.compile(r"""import\s+org\.virtuslab\.yaml""")
+LAZY_VAL = re.compile(r"""lazy\s+val\s+(\w+)\s*=""")
+
+
+def project_blocks(build_text: str) -> dict[str, str]:
+    """Split build.sbt into rough project blocks keyed by lazy val name."""
+    matches = list(LAZY_VAL.finditer(build_text))
+    blocks: dict[str, str] = {}
+    for i, match in enumerate(matches):
+        start = match.start()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(build_text)
+        blocks[match.group(1)] = build_text[start:end]
+    return blocks
+
+
+def check_tree(root: Path) -> list[str]:
+    errors: list[str] = []
+    build = root / "build.sbt"
+    if not build.is_file():
+        return [f"missing {build}"]
+    text = build.read_text(encoding="utf-8")
+    blocks = project_blocks(text)
+    if "codec" not in blocks:
+        errors.append("build.sbt: missing lazy val codec")
+    if "cli" not in blocks:
+        errors.append("build.sbt: missing lazy val cli")
+    if "codec" in blocks and "cli" in blocks:
+        if not YAML_DEP.search(blocks["codec"]):
+            errors.append("codec project must declare org.virtuslab::scala-yaml")
+        if YAML_DEP.search(blocks["cli"]):
+            errors.append(
+                "cli project must NOT declare org.virtuslab::scala-yaml "
+                "(physical isolation broken)"
+            )
+        # Also forbid yaml on root aggregate settings beyond codec.
+        for name, block in blocks.items():
+            if name in {"codec", "root"}:
+                continue
+            if YAML_DEP.search(block):
+                errors.append(f"project {name} must not declare org.virtuslab::scala-yaml")
+
+    cli_main = root / "cli" / "src" / "main"
+    if cli_main.is_dir():
+        for path in cli_main.rglob("*.scala"):
+            body = path.read_text(encoding="utf-8")
+            if YAML_IMPORT.search(body) or "org.virtuslab.yaml" in body:
+                errors.append(f"forbidden low-level import in {path.relative_to(root)}")
+    else:
+        errors.append(f"missing cli main sources at {cli_main}")
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, help="micro-poc root (contains build.sbt)")
+    parser.add_argument(
+        "--expect-fail",
+        action="store_true",
+        help="exit 0 only when the tree VIOLATES the cut (fixture mode)",
+    )
+    args = parser.parse_args(argv)
+    root = args.root.resolve()
+    errors = check_tree(root)
+    if args.expect_fail:
+        if errors:
+            for err in errors:
+                print(f"expected violation: {err}")
+            return 0
+        print("expected a physical-cut violation, but the tree is clean", file=sys.stderr)
+        return 1
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
+        return 1
+    print(f"ok: physical codec isolation holds under {root}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

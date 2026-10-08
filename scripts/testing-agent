@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Opt-in coverage-guided testing agent (SPEC.v30.M3+).
+
+Modes: replay | whitebox | blackbox
+Exploration is opt-in — never called from default quality gates.
+
+  scripts/testing-agent modes
+  scripts/testing-agent replay SPEC.md [--milestone M0] [--execute]
+  scripts/testing-agent whitebox [--spots FILE] [--max-iter N] [--probe-fail]
+  scripts/testing-agent blackbox [--brief TEXT] [--retain-failures]
+  scripts/testing-agent context whitebox|blackbox …
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import howto_replay as hr  # noqa: E402
+import testing_agent as ta  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("modes", help="list modes")
+
+    p_rep = sub.add_parser("replay", help="delegate to howto-replay (adds nothing)")
+    p_rep.add_argument("spec", type=Path)
+    p_rep.add_argument("--milestone")
+    p_rep.add_argument("--execute", action="store_true")
+
+    p_wb = sub.add_parser("whitebox", help="run bounded whitebox explore loop")
+    p_wb.add_argument("--spots", type=Path, help="uncovered spots JSON")
+    p_wb.add_argument("--max-iter", type=int, default=ta.DEFAULT_MAX_ITERATIONS)
+    p_wb.add_argument(
+        "--probe-fail",
+        action="store_true",
+        help="fixture aid: mark each probe as failed",
+    )
+    p_wb.add_argument(
+        "--once",
+        action="store_true",
+        help="single iteration then stop",
+    )
+
+    p_bb = sub.add_parser("blackbox", help="assemble shielded blackbox session")
+    p_bb.add_argument("--brief", default="", help="optional public brief")
+    p_bb.add_argument(
+        "--retain-failures",
+        action="store_true",
+        help="break default shield: keep failure memory",
+    )
+    p_bb.add_argument("--max-iter", type=int, default=ta.DEFAULT_MAX_ITERATIONS)
+
+    p_ctx = sub.add_parser("context", help="print context bundle JSON")
+    p_ctx.add_argument("mode", choices=("whitebox", "blackbox"))
+    p_ctx.add_argument("--spots", type=Path)
+    p_ctx.add_argument("--brief", default="")
+    p_ctx.add_argument("--retain-failures", action="store_true")
+    p_ctx.add_argument(
+        "--inject-json",
+        type=Path,
+        help="blackbox only: try inject keys (for sad-path tests)",
+    )
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "modes":
+        print("opt-in exploration modes:")
+        for mode in ta.MODES:
+            print(f"  {mode}")
+        return 0
+
+    if args.cmd == "replay":
+        spec = args.spec if args.spec.is_absolute() else ROOT / args.spec
+        results = hr.replay_spec(
+            spec,
+            cwd=ROOT,
+            execute=args.execute,
+            milestone=args.milestone,
+        )
+        code = 0
+        for result in results:
+            print(f"{result.status}\t{result.milestone_id}\t{result.detail}")
+            if result.status in ("fail", "miss"):
+                code = 1
+        return code
+
+    if args.cmd == "context":
+        try:
+            session = ta.new_session(args.mode, max_iterations=1)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.mode == "whitebox":
+            bundle = ta.whitebox_context(spots_path=args.spots, session=session)
+        else:
+            inject = None
+            if args.inject_json:
+                inject = json.loads(args.inject_json.read_text(encoding="utf-8"))
+            try:
+                bundle = ta.blackbox_context(
+                    public_brief=args.brief,
+                    retain_failures=args.retain_failures,
+                    session=session,
+                    inject=inject,
+                )
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 2
+            ta.ensure_sandbox()
+        print(json.dumps(bundle, indent=2))
+        return 0
+
+    if args.cmd == "whitebox":
+        try:
+            session = ta.new_session("whitebox", max_iterations=args.max_iter)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        spots = ta.load_spots(args.spots) if args.spots else []
+        probe = (lambda _s: False) if args.probe_fail else None
+        while session.iteration < session.max_iterations:
+            record = ta.whitebox_iteration(session, spots, probe=probe)
+            print(json.dumps(record))
+            if record.get("stopped") or args.once:
+                break
+        print(f"session={session.log_dir}", file=sys.stderr)
+        return 0
+
+    if args.cmd == "blackbox":
+        try:
+            session = ta.new_session("blackbox", max_iterations=args.max_iter)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        try:
+            bundle = ta.blackbox_context(
+                public_brief=args.brief,
+                retain_failures=args.retain_failures,
+                session=session,
+            )
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        sandbox = ta.ensure_sandbox()
+        (session.log_dir / "context.json").write_text(
+            json.dumps(bundle, indent=2) + "\n", encoding="utf-8"
+        )
+        print(json.dumps({"session": session.session_id, "sandbox": str(sandbox), "context": bundle}, indent=2))
+        return 0
+
+    print(f"unknown command {args.cmd!r}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

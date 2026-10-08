@@ -1,0 +1,19 @@
+# Local dev stack for backstage-poc.
+# Run: docker compose up -d
+# Backstage: http://localhost:7007
+
+services:
+  backstage:
+    build:
+      context: .
+      dockerfile: backstage-app/Dockerfile
+    container_name: backstage-poc
+    ports:
+      - "7007:7007"
+    environment:
+      NODE_ENV: development
+      MCP_TOKEN: ${MCP_TOKEN:-define-dot-env-file}
+    volumes:
+      - ./catalog-entities:/app/catalog-entities:ro
+      - ./backstage-app/app-config.docker.yaml:/app/app-config.docker.yaml:ro
+    restart: unless-stopped

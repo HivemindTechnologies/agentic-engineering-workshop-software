@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import stat
@@ -8,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "hooks" / "pre-commit"
+QUALITY = ROOT / "scripts" / "quality_gates.py"
+MAP = ROOT / "hooks" / "quality-map.json"
 
 
 class KnownAmbiguitiesGate(unittest.TestCase):
@@ -19,14 +22,11 @@ class KnownAmbiguitiesGate(unittest.TestCase):
         self.assertNotIn("develop/", text)
 
     def test_ambiguity_check_runs_after_spec_check_and_before_smooth(self):
-        text = HOOK.read_text()
-        spec_check = text.index("scripts/spec-check")
-        ambiguity = text.index("scripts/ambiguity-check")
-        drift = text.index("scripts/prompt-distance")
-        smooth = text.index('"$root/scripts/lesson-status" smooth')
-        self.assertLess(spec_check, ambiguity)
-        self.assertLess(ambiguity, drift)
-        self.assertLess(drift, smooth)
+        data = json.loads(MAP.read_text())
+        ids = [g["id"] for g in data["gates"]]
+        self.assertLess(ids.index("spec-check"), ids.index("ambiguity-check"))
+        self.assertLess(ids.index("ambiguity-check"), ids.index("prompt-distance"))
+        self.assertLess(ids.index("prompt-distance"), ids.index("lesson-status-smooth"))
 
     def test_a_failed_ambiguity_check_stops_before_drift_and_smooth(self):
         repo = self.stage()
@@ -46,7 +46,9 @@ class KnownAmbiguitiesGate(unittest.TestCase):
         self.write_script(repo, "ambiguity-check", 0)
         self.write_script(repo, "prompt-distance", 1)
         self.write_script(repo, "lesson-status", 0)
-        (repo / "workshop" / "prompt-distance-baseline.txt").write_text("refine-1 previous= absent next=+1.0000\n")
+        (repo / "workshop" / "prompt-distance-baseline.txt").write_text(
+            "refine-1 previous= absent next=+1.0000\n"
+        )
         result = self.run_hook(repo)
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue((repo / "prompt-distance.ran").exists())
@@ -69,7 +71,9 @@ class KnownAmbiguitiesGate(unittest.TestCase):
         self.write_script(repo, "ambiguity-check", 0)
         self.write_script(repo, "prompt-distance", 0)
         self.write_script(repo, "lesson-status", 0)
-        (repo / "workshop" / "prompt-distance-baseline.txt").write_text("refine-1 previous= absent next=+1.0000\n")
+        (repo / "workshop" / "prompt-distance-baseline.txt").write_text(
+            "refine-1 previous= absent next=+1.0000\n"
+        )
         result = self.run_hook(repo)
         self.assertEqual(result.returncode, 0, result.stderr)
         for name in ("ambiguity-check", "prompt-distance", "lesson-status"):
@@ -81,17 +85,42 @@ class KnownAmbiguitiesGate(unittest.TestCase):
         hooks.mkdir()
         shutil.copy(HOOK, hooks / "pre-commit")
         os.chmod(hooks / "pre-commit", 0o755)
-        (repo / "scripts").mkdir()
+        scripts = repo / "scripts"
+        scripts.mkdir()
+        shutil.copy(QUALITY, scripts / "quality_gates.py")
+        os.chmod(scripts / "quality_gates.py", 0o755)
+        custom = {
+            "version": 1,
+            "levels": ["min", "base", "max"],
+            "defaults": {"commit": "base", "push": "max"},
+            "env": {"commit": "PRE_COMMIT_QUALITY", "push": "PRE_PUSH_QUALITY"},
+            "receipt": ".git/quality-receipt",
+            "gates": [
+                {"id": "unit-tests", "level": "min", "type": "argv", "argv": ["scripts/unit-stub"]},
+                {"id": "spec-check", "level": "min", "type": "spec-check"},
+                {
+                    "id": "ambiguity-check",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/ambiguity-check"],
+                },
+                {"id": "prompt-distance", "level": "base", "type": "prompt-distance"},
+                {
+                    "id": "lesson-status-smooth",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/lesson-status", "smooth", "workshop/results"],
+                },
+            ],
+        }
+        (hooks / "quality-map.json").write_text(json.dumps(custom, indent=2) + "\n")
+        (scripts / "unit-stub").write_text("#!/bin/sh\nexit 0\n")
+        os.chmod(scripts / "unit-stub", 0o755)
         (repo / "docs" / "specs").mkdir(parents=True)
         (repo / "workshop" / "material").mkdir(parents=True)
         (repo / "workshop" / "results").mkdir(parents=True)
         (repo / "workshop" / "JOURNEY.md").write_text("# refine-1: First\n")
         (repo / "workshop" / "known-ambiguities.txt").write_text("")
-        bindir = repo / "bin"
-        bindir.mkdir()
-        (bindir / "just").write_text("#!/bin/sh\nexit 0\n")
-        os.chmod(bindir / "just", 0o755)
-        self.bindir = bindir
         return repo
 
     def write_script(self, repo, name, exit_code):
@@ -101,9 +130,13 @@ class KnownAmbiguitiesGate(unittest.TestCase):
 
     def run_hook(self, repo):
         env = os.environ.copy()
-        env["PATH"] = str(self.bindir) + os.pathsep + env["PATH"]
         env["REPO"] = str(repo)
-        return subprocess.run([str(repo / "hooks" / "pre-commit")], capture_output=True, text=True, env=env)
+        env["PRE_COMMIT_QUALITY"] = "base"
+        env["QUALITY_ROOT"] = str(repo)
+        env["QUALITY_MAP"] = str(repo / "hooks" / "quality-map.json")
+        return subprocess.run(
+            [str(repo / "hooks" / "pre-commit")], capture_output=True, text=True, env=env
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: cart-service
+  description: Shopping cart and checkout orchestration
+  annotations:
+    demo.example.com/medallion-layer: gold
+    # TechDocs relative to managed-by-location (this YAML's directory).
+    # Do NOT set backstage.io/source-location to a GitHub url: — TechDocs
+    # DirectoryPreparer resolves dir: against source-location and will call
+    # api.github.com (404 here) instead of reading the local docs tree.
+    backstage.io/techdocs-ref: dir:./docs/cart-service
+    # AboutCard VIEW SOURCE (DemoEntityAboutCard) — HTTP URL, TechDocs-safe
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/cart-service
+    # Overview edit pencil → GitHub edit of TechDocs index (demo may 404 if private)
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/cart-service/docs/index.md
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/cart-service
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://ops.demo.example.com/{env}/tenants/{tenantId}/carts
+      title: tenant cart metrics
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: platform-team
+  system: ecommerce-platform
+  consumesApis:
+    - api:default/cart-service-TO-inventory-service
+    - api:default/elfride
+  consumesFrom:
+    - resource:default/products-gold-topic
+  dependsOn:
+    - resource:default/orders-events-topic

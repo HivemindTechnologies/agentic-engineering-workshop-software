@@ -1,0 +1,7 @@
+site_name: inventory-db
+site_description: PostgreSQL database for stock and reservations (demo)
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

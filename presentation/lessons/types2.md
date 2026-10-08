@@ -1,53 +1,60 @@
-# 💡 Types 2
+# 💡 Types
 
-**The Compiler Is the Reviewer It Cannot Talk Past.** You know sealed hierarchies and opaque types.
-What changed is why: a convention that lives in a review comment is only a suggestion to a generator that writes faster than you read.
+**Let the compiler hold the rule.** A rule in a review comment is a suggestion to the agent. A rule in a type is enforced: the build fails, or the value cannot be constructed.
 
 ----
 
-## The reviewer that never gets tired
+## Plausible code
+
+<img src="assets/images/xkcd-1513-code-quality.png" alt="code described as being written by someone who has never seen code but has heard it described" class="comic">
+
+<p class="credit">xkcd 1513 “Code Quality” · CC BY-NC 2.5 · xkcd.com/1513</p>
+
+**It compiles and reads well. Which case is wrong?**
+
+----
+
+## One rule, three wrong cases
+
+`todo list --overdue`: the open todos whose due date lies before today.
+
+| Plausible code lists | Pinned by |
+| --- | --- |
+| a done todo | a type (Types) |
+| a todo due today | a law (Laws) |
+| a todo without a due date | a test per criterion (Review, earlier today) |
+
+----
+
+## Types
 
 <img src="assets/images/xkcd-1537-types.png" alt="a weakly typed language cheerfully returning nonsense for every operation" class="comic">
 
-<p class="credit">xkcd 1537 “Types” · CC BY-NC 2.5 · xkcd.com/1537</p>
+<p class="credit">xkcd 1537 "Types" · CC BY-NC 2.5 · xkcd.com/1537 · split into three columns</p>
+
+**Which rule in your code could a type hold?**
 
 ----
 
-## Two piles
+## Promote a rule into a type
 
-- Enforced: the build fails
-- Remembered: a reviewer notices, sometimes
-- Agent-written code drifts in the second pile
+- **"An email is not any string":** the opaque type `Email`
+- **"Low, medium or high":** the enum `Priority`
+- **"Never blank":** the smart constructor `Title(raw)`, which returns an `Either`
 
-----
-
-## What the generator does to a convention
-
-- It learned from a million repos with other conventions
-- `AGENTS.md` moves the odds; the compiler decides the outcome
-- A promoted rule retires its review comment for good
+All three exist in `todo/core`.
 
 ----
 
-## Promote one
+## Proposal: the overdue rule, in a type
 
-- "ids are not names" → an opaque type
-- "this state cannot happen" → a sealed hierarchy
-- "validate at the edge" → a smart constructor
+```scala
+enum Todo:
+  case Open(id: TodoId, title: Title, due: Option[DueDate])
+  case Done(id: TodoId, title: Title)
 
----
+def overdue(open: List[Todo.Open], today: LocalDate): List[Todo.Open]
+```
 
-## 🛠️ Types 2
-
-Move your rule from the remembered pile to the enforced pile.
-
-1. Name the convention the defect broke.
-2. Change the types so breaking it does not compile.
-3. Delete the defensive checks that are now unreachable.
-4. Ask the agent to reintroduce the old behaviour. Watch the compiler refuse.
-
-**Done when**
-
-- [ ] the old defect is a compile error
-- [ ] at least one runtime check disappeared
-- [ ] the agent failed to write the wrong version when asked
+- **No done todos:** `overdue` takes only `Todo.Open`, so passing a done todo fails to compile
+- **Fixed date:** `today` is a parameter, so a test passes in the date instead of reading the clock

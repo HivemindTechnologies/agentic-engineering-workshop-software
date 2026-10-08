@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "hooks" / "pre-commit"
 INSTALL = ROOT / "scripts" / "install-hooks"
 SPEC_CHECK = ROOT / "scripts" / "spec-check"
+QUALITY = ROOT / "scripts" / "quality_gates.py"
+MAP = ROOT / "hooks" / "quality-map.json"
 JUSTFILE = ROOT / "justfile"
 VALID_SPEC = """# Fixture
 
@@ -25,14 +27,24 @@ def git(repo, *args, env=None):
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=env)
 
 
+def stage_quality_runner(repo: Path) -> None:
+    scripts = repo / "scripts"
+    scripts.mkdir(exist_ok=True)
+    hooks = repo / "hooks"
+    hooks.mkdir(exist_ok=True)
+    shutil.copy(QUALITY, scripts / "quality_gates.py")
+    os.chmod(scripts / "quality_gates.py", 0o755)
+    shutil.copy(MAP, hooks / "quality-map.json")
+    (repo / "tests").mkdir(exist_ok=True)
+
+
 class HookFile(unittest.TestCase):
-    def test_hook_is_executable_and_its_first_check_is_just_test(self):
+    def test_hook_is_executable_and_delegates_to_quality_gates(self):
         text = HOOK.read_text()
         mode = HOOK.stat().st_mode
         self.assertTrue(mode & stat.S_IXUSR)
-        body = [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")]
-        commands = [line for line in body if not line.startswith("set ") and not line.startswith("root=") and line != "cd \"$root\""]
-        self.assertEqual(commands[0], "just test")
+        self.assertIn("quality_gates.py", text)
+        self.assertIn("commit", text)
         self.assertNotIn("claude", text)
         self.assertNotIn("develop/", text)
 
@@ -61,51 +73,85 @@ class InstallHooks(unittest.TestCase):
 
 
 class CommitGate(unittest.TestCase):
-    def test_commit_is_rejected_when_just_test_fails_and_created_when_it_passes(self):
-        rejected = self.repo(just_exit=1)
+    def test_commit_is_rejected_when_unit_gate_fails_and_created_when_it_passes(self):
+        rejected = self.repo(unit_exit=1)
         denied = self.commit(rejected)
         self.assertNotEqual(denied.returncode, 0)
         self.assertNotEqual(git(rejected, "rev-parse", "--verify", "HEAD").returncode, 0)
-        self.assertEqual((rejected / "just.log").read_text().splitlines(), ["test"])
-        accepted = self.repo(just_exit=0)
+        accepted = self.repo(unit_exit=0)
         allowed = self.commit(accepted)
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
         self.assertEqual(git(accepted, "rev-parse", "--verify", "HEAD").returncode, 0)
-        self.assertNotIn("claude", (accepted / "just.log").read_text())
 
-    def repo(self, just_exit):
+    def repo(self, unit_exit):
         repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
         git(repo, "init")
         git(repo, "config", "user.email", "gate@example.com")
         git(repo, "config", "user.name", "Gate")
-        hooks = repo / "hooks"
-        hooks.mkdir()
-        shutil.copy(HOOK, hooks / "pre-commit")
-        os.chmod(hooks / "pre-commit", 0o755)
+        stage_quality_runner(repo)
+        shutil.copy(HOOK, repo / "hooks" / "pre-commit")
+        os.chmod(repo / "hooks" / "pre-commit", 0o755)
+        # post-commit optional
+        if (ROOT / "hooks" / "post-commit").is_file():
+            shutil.copy(ROOT / "hooks" / "post-commit", repo / "hooks" / "post-commit")
+            os.chmod(repo / "hooks" / "post-commit", 0o755)
         git(repo, "config", "core.hooksPath", "hooks")
-        bindir = repo / "bin"
-        bindir.mkdir()
-        (bindir / "just").write_text(
-            "#!/bin/sh\nprintf '%s\\n' \"$1\" >> \"$REPO/just.log\"\nexit \"$JUST_EXIT\"\n"
+        # Replace unit-tests / live-tests with argv stubs via a custom map.
+        custom = {
+            "version": 1,
+            "levels": ["min", "base", "max"],
+            "defaults": {"commit": "base", "push": "max"},
+            "env": {"commit": "PRE_COMMIT_QUALITY", "push": "PRE_PUSH_QUALITY"},
+            "receipt": ".git/quality-receipt",
+            "gates": [
+                {
+                    "id": "unit-tests",
+                    "level": "min",
+                    "type": "argv",
+                    "argv": ["scripts/unit-stub"],
+                },
+                {
+                    "id": "spec-check",
+                    "level": "min",
+                    "type": "spec-check",
+                },
+                {
+                    "id": "ambiguity-check",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/ambiguity-check"],
+                },
+                {
+                    "id": "lesson-status-smooth",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/lesson-status", "smooth", "workshop/results"],
+                },
+            ],
+        }
+        (repo / "hooks" / "quality-map.json").write_text(
+            __import__("json").dumps(custom, indent=2) + "\n"
         )
-        os.chmod(bindir / "just", 0o755)
-        scripts = repo / "scripts"
-        scripts.mkdir()
-        (scripts / "lesson-status").write_text("#!/bin/sh\nexit 0\n")
-        os.chmod(scripts / "lesson-status", 0o755)
-        (scripts / "ambiguity-check").write_text("#!/bin/sh\nexit 0\n")
-        os.chmod(scripts / "ambiguity-check", 0o755)
+        (repo / "scripts" / "unit-stub").write_text(
+            "#!/bin/sh\nprintf '%s\\n' unit >> \"$REPO/just.log\"\nexit \"$UNIT_EXIT\"\n"
+        )
+        os.chmod(repo / "scripts" / "unit-stub", 0o755)
+        (repo / "scripts" / "lesson-status").write_text("#!/bin/sh\nexit 0\n")
+        os.chmod(repo / "scripts" / "lesson-status", 0o755)
+        (repo / "scripts" / "ambiguity-check").write_text("#!/bin/sh\nexit 0\n")
+        os.chmod(repo / "scripts" / "ambiguity-check", 0o755)
+        (repo / "scripts" / "spec-check").write_text("#!/bin/sh\nexit 0\n")
+        os.chmod(repo / "scripts" / "spec-check", 0o755)
         (repo / "README.md").write_text("note\n")
         git(repo, "add", "README.md")
-        self.bindir = bindir
-        self.just_exit = just_exit
+        self.unit_exit = unit_exit
         return repo
 
     def commit(self, repo):
         env = os.environ.copy()
-        env["PATH"] = str(self.bindir) + os.pathsep + env["PATH"]
-        env["JUST_EXIT"] = str(self.just_exit)
+        env["UNIT_EXIT"] = str(self.unit_exit)
         env["REPO"] = str(repo)
+        env["PRE_COMMIT_QUALITY"] = "base"
         return git(repo, "commit", "-m", "note", env=env)
 
 
@@ -121,7 +167,7 @@ class SpecCheckGate(unittest.TestCase):
         self.assertEqual(result.stderr, "")
 
     def test_failed_tests_skip_the_spec_checker_and_keep_their_status(self):
-        repo = self.stage(just_exit=4)
+        repo = self.stage(unit_exit=4)
         self.stub_spec_check(repo)
         (repo / "docs" / "specs" / "SPEC.one.md").write_text(VALID_SPEC)
         result = self.run_hook(repo)
@@ -129,7 +175,7 @@ class SpecCheckGate(unittest.TestCase):
         self.assertFalse((repo / "specs.log").exists())
 
     def test_each_spec_is_checked_and_a_failure_is_the_checker_line_only(self):
-        passing = self.stage(just_exit=0)
+        passing = self.stage(unit_exit=0)
         self.stub_spec_check(passing)
         one = passing / "docs" / "specs" / "SPEC.one.md"
         two = passing / "docs" / "specs" / "SPEC.two.md"
@@ -138,9 +184,8 @@ class SpecCheckGate(unittest.TestCase):
         self.stub_lesson_status(passing, code=0)
         ok = self.run_hook(passing)
         self.assertEqual(ok.returncode, 0, ok.stderr)
-        self.assertEqual(ok.stdout, "")
         self.assertEqual((passing / "specs.log").read_text().splitlines(), [str(one), str(two)])
-        failing = self.stage(just_exit=0)
+        failing = self.stage(unit_exit=0)
         shutil.copy(SPEC_CHECK, failing / "scripts" / "spec-check")
         os.chmod(failing / "scripts" / "spec-check", 0o755)
         bad = failing / "docs" / "specs" / "SPEC.bad.md"
@@ -148,24 +193,45 @@ class SpecCheckGate(unittest.TestCase):
         (failing / "docs" / "specs" / "SPEC.later.md").write_text(VALID_SPEC)
         denied = self.run_hook(failing)
         self.assertNotEqual(denied.returncode, 0)
-        self.assertEqual(denied.stdout, "")
         self.assertEqual(denied.stderr.strip(), f"{bad}:3")
 
-    def stage(self, just_exit):
+    def stage(self, unit_exit):
         repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        hooks = repo / "hooks"
-        hooks.mkdir()
-        shutil.copy(HOOK, hooks / "pre-commit")
-        os.chmod(hooks / "pre-commit", 0o755)
-        (repo / "scripts").mkdir()
+        stage_quality_runner(repo)
+        shutil.copy(HOOK, repo / "hooks" / "pre-commit")
+        os.chmod(repo / "hooks" / "pre-commit", 0o755)
+        custom = {
+            "version": 1,
+            "levels": ["min", "base", "max"],
+            "defaults": {"commit": "base", "push": "max"},
+            "env": {"commit": "PRE_COMMIT_QUALITY", "push": "PRE_PUSH_QUALITY"},
+            "receipt": ".git/quality-receipt",
+            "gates": [
+                {"id": "unit-tests", "level": "min", "type": "argv", "argv": ["scripts/unit-stub"]},
+                {"id": "spec-check", "level": "min", "type": "spec-check"},
+                {
+                    "id": "ambiguity-check",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/ambiguity-check"],
+                },
+                {
+                    "id": "lesson-status-smooth",
+                    "level": "base",
+                    "type": "argv",
+                    "argv": ["scripts/lesson-status", "smooth", "workshop/results"],
+                },
+            ],
+        }
+        import json
+
+        (repo / "hooks" / "quality-map.json").write_text(json.dumps(custom, indent=2) + "\n")
+        (repo / "scripts" / "unit-stub").write_text("#!/bin/sh\nexit \"$UNIT_EXIT\"\n")
+        os.chmod(repo / "scripts" / "unit-stub", 0o755)
         (repo / "docs" / "specs").mkdir(parents=True)
-        bindir = repo / "bin"
-        bindir.mkdir()
-        (bindir / "just").write_text("#!/bin/sh\nexit \"$JUST_EXIT\"\n")
-        os.chmod(bindir / "just", 0o755)
         (repo / "scripts" / "ambiguity-check").write_text("#!/bin/sh\nexit 0\n")
         os.chmod(repo / "scripts" / "ambiguity-check", 0o755)
-        repo.joinpath("just_exit").write_text(str(just_exit))
+        repo.joinpath("unit_exit").write_text(str(unit_exit))
         return repo
 
     def stub_spec_check(self, repo):
@@ -180,15 +246,17 @@ class SpecCheckGate(unittest.TestCase):
 
     def run_hook(self, repo):
         env = os.environ.copy()
-        env["PATH"] = str(repo / "bin") + os.pathsep + env["PATH"]
-        env["JUST_EXIT"] = (repo / "just_exit").read_text()
+        env["UNIT_EXIT"] = (repo / "unit_exit").read_text()
         env["REPO"] = str(repo)
+        env["PRE_COMMIT_QUALITY"] = "base"
+        env["QUALITY_ROOT"] = str(repo)
+        env["QUALITY_MAP"] = str(repo / "hooks" / "quality-map.json")
         return subprocess.run([str(repo / "hooks" / "pre-commit")], capture_output=True, text=True, env=env)
 
 
 class SmoothGate(unittest.TestCase):
     def test_a_failed_spec_does_not_read_a_judgement(self):
-        repo = SpecCheckGate.stage(self, just_exit=0)
+        repo = SpecCheckGate.stage(self, unit_exit=0)
         script = repo / "scripts" / "spec-check"
         script.write_text("#!/bin/sh\necho 'docs/specs/SPEC.bad.md:3' >&2\nexit 1\n")
         os.chmod(script, 0o755)
@@ -204,7 +272,7 @@ class SmoothGate(unittest.TestCase):
         self.assertNotIn("instruct", HOOK.read_text())
 
     def test_hook_stops_at_the_first_lesson_that_is_not_smooth(self):
-        repo = SpecCheckGate.stage(self, just_exit=0)
+        repo = SpecCheckGate.stage(self, unit_exit=0)
         SpecCheckGate.stub_spec_check(self, repo)
         (repo / "docs" / "specs" / "SPEC.one.md").write_text(VALID_SPEC)
         shutil.copy(ROOT / "scripts" / "lesson-status", repo / "scripts" / "lesson-status")

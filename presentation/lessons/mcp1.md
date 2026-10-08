@@ -1,4 +1,4 @@
-# 💡 MCP 1
+# 💡 MCP
 
 **Model Context Protocol.** The stack trace sits in Sentry, the ticket in Jira, and you copy both into the chat.
 MCP lets the agent read them itself, at a price in context and risk.
@@ -46,7 +46,17 @@ Everything a server tells the agent lands in the context window, in three steps:
 
 1. **At start**: only tool names, plus the server's instructions
 2. **On search**: the agent calls `ToolSearch`, and a matching tool's description and input schema load
-3. **On call**: the whole result passes through the model
+3. **On call**: the result lands in the context, capped at 25k tokens by default
+
+----
+
+## Connect everything?
+
+<img src="assets/images/xkcd-2044-sandboxing-cycle.png" alt="a cycle: connect everything, so many connections it creates security holes, enclose everything in sandboxes, wish the parts could communicate" class="comic">
+
+<p class="credit">xkcd 2044 "Sandboxing Cycle" · CC BY-NC 2.5 · xkcd.com/2044</p>
+
+**Which of your systems would you connect to an agent?**
 
 ----
 
@@ -54,7 +64,7 @@ Everything a server tells the agent lands in the context window, in three steps:
 
 An MCP server is a dependency whose version lives outside your repository.
 
-- Its tool descriptions are text you did not write, and the model follows them as instructions
+- Its tool descriptions are text you did not write, and the model can follow them as instructions
 - **HTTP**: the vendor deploys when it wants; you cannot pin it
 - **stdio**: `npx -y pkg` runs whatever npm serves that day; `pkg@1.3.1` pins it in `.mcp.json`
 

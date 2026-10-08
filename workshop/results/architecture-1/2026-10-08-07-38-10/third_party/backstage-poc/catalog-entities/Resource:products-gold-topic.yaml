@@ -1,0 +1,23 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: products-gold-topic
+  description: Gold product stream consumed by ecommerce services (Kafka)
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/products-gold-topic/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/products-gold-topic
+    backstage.io/techdocs-ref: dir:./docs/products-gold-topic
+    demo.example.com/medallion-layer: gold
+    demo.example.com/topic.pattern: '{env}.products.gold.{tenantId}'
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/products-gold-topic
+      title: Source (GitHub stand-in)
+      icon: github
+    - url: https://kafka.demo.example.com/{env}/topics/{env}.products.gold.{tenantId}
+      title: topic (demo)
+      icon: kafka
+spec:
+  type: kafka-topic
+  owner: platform-team
+  system: data-lake
+

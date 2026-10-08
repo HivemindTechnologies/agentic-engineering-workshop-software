@@ -10,12 +10,12 @@ A milestone body is the lines after its `## M` heading and before the next `## `
 
 **Acceptance Criteria:**
 
-- [x] `scripts/spec-check` exits non-zero, names the file and the line, and prints nothing else, when `**Implementation Details:**` appears before `**Acceptance Criteria:**` in a milestone.
-- [x] The same command exits non-zero on the line where either label has more text after the closing `**`.
-- [x] The same command exits non-zero when a milestone contains a second `**Acceptance Criteria:**` or a second `**Implementation Details:**`.
-- [x] The same command exits 0 for a milestone whose body is a description, then `**Acceptance Criteria:**` on its own line, then criteria, and for the same body with `**Implementation Details:**` on its own line after those criteria.
-- [x] After this milestone, `scripts/spec-check` exits 0 on every `docs/specs/SPEC.*.md`. `SPEC.v10-known-ambiguities-and-prompt-drift.md` has been reordered so each milestone's details follow its criteria, and each details label is alone on its line. No file under `workshop/results/` or `workshop/material/` is edited.
-- [x] `.claude/skills/refine/SKILL.md` and `.claude/skills/implement/SKILL.md` both state that order: criteria, then details, each label alone on its line, details never before criteria. The test is a search of those two files and of fixture specs. It does not start Claude.
+- [x] happy-scripts-spec-check-exits-non-zero: `scripts/spec-check` exits non-zero, names the file and the line, and prints nothing else, when `**Implementation Details:**` appears before `**Acceptance Criteria:**` in a milestone.
+- [x] happy-command-exits-non-zero-line-where: The same command exits non-zero on the line where either label has more text after the closing `**`.
+- [x] happy-command-exits-non-zero-milestone-contains: The same command exits non-zero when a milestone contains a second `**Acceptance Criteria:**` or a second `**Implementation Details:**`.
+- [x] happy-command-exits-milestone-whose-body-description: The same command exits 0 for a milestone whose body is a description, then `**Acceptance Criteria:**` on its own line, then criteria, and for the same body with `**Implementation Details:**` on its own line after those criteria.
+- [x] happy-milestone-scripts-spec-check-exits-docs: After this milestone, `scripts/spec-check` exits 0 on every `docs/specs/SPEC.*.md`. `SPEC.v10-known-ambiguities-and-prompt-drift.md` has been reordered so each milestone's details follow its criteria, and each details label is alone on its line. No file under `workshop/results/` or `workshop/material/` is edited.
+- [x] sad-claude-skills-refine-skill-md-claude: `.claude/skills/refine/SKILL.md` and `.claude/skills/implement/SKILL.md` both state that order: criteria, then details, each label alone on its line, details never before criteria. The test is a search of those two files and of fixture specs. It does not start Claude.
 
 **Implementation Details:**
 
@@ -27,11 +27,11 @@ A criterion is one line, `- [ ] <text>` or `- [x] <text>`. `/implement` checks a
 
 **Acceptance Criteria:**
 
-- [x] `scripts/spec-check` exits non-zero, names the file and the line, and prints nothing else, when a non-blank line between `**Acceptance Criteria:**` and the next `**Implementation Details:**` or `## ` heading is not `- [ ] ` or `- [x] ` followed by text.
-- [x] A milestone whose status is `IMPLEMENTED` or `✅ DONE` fails the check when any criterion is `- [ ]`. A milestone in any other status fails the check when any criterion is `- [x]`. `PARTIALLY_DONE` may contain both.
-- [x] Every criterion in `docs/specs/SPEC.v1-onion-layering.md` through `SPEC.v11-spec-shape.md` is a checkbox. A `PENDING`, `IMPLEMENTING`, `SKIPPED`, or `POSTPONED` milestone uses `- [ ]` only. An `IMPLEMENTED` or `✅ DONE` milestone uses `- [x]` only. No file under `workshop/results/` or `workshop/material/` is edited.
-- [x] `.claude/skills/implement/SKILL.md` says to set a criterion's box to `- [x]` only after that criterion's test passes, and to leave `- [ ]` otherwise. `.claude/skills/refine/SKILL.md` says a new criterion is written as `- [ ]`.
-- [x] The test is a search of those specs, those skills, and fixture specs. It does not start Claude.
+- [x] happy-scripts-spec-check-exits-non-zero: `scripts/spec-check` exits non-zero, names the file and the line, and prints nothing else, when a non-blank line between `**Acceptance Criteria:**` and the next `**Implementation Details:**` or `## ` heading is not `- [ ] ` or `- [x] ` followed by text.
+- [x] sad-milestone-whose-status-implemented-fails-check: A milestone whose status is `IMPLEMENTED` or `✅ DONE` fails the check when any criterion is `- [ ]`. A milestone in any other status fails the check when any criterion is `- [x]`. `PARTIALLY_DONE` may contain both.
+- [x] happy-criterion-docs-specs-spec-v1-onion: Every criterion in `docs/specs/SPEC.v1-onion-layering.md` through `SPEC.v11-spec-shape.md` is a checkbox. A `PENDING`, `IMPLEMENTING`, `SKIPPED`, or `POSTPONED` milestone uses `- [ ]` only. An `IMPLEMENTED` or `✅ DONE` milestone uses `- [x]` only. No file under `workshop/results/` or `workshop/material/` is edited.
+- [x] happy-claude-skills-implement-skill-md-says: `.claude/skills/implement/SKILL.md` says to set a criterion's box to `- [x]` only after that criterion's test passes, and to leave `- [ ]` otherwise. `.claude/skills/refine/SKILL.md` says a new criterion is written as `- [ ]`.
+- [x] sad-test-search-those-specs-those-skills: The test is a search of those specs, those skills, and fixture specs. It does not start Claude.
 
 **Implementation Details:**
 
@@ -43,9 +43,9 @@ The human decides that a milestone is done. The last thing `/implement` writes, 
 
 **Acceptance Criteria:**
 
-- [x] `.claude/skills/implement/SKILL.md` ends the workflow with one block per milestone just implemented. The block names the milestone as `v<N>.M<id>`, lists at most five shell commands that show the new behavior, and names the spec path and the test or script path to open next. It does not pad the list to five. It does not mark the milestone done.
-- [x] The same skill still says the milestone is marked `(Status: ✅ DONE)` only after the user confirms.
-- [x] The test is a search of that skill file. It does not start Claude.
+- [x] sad-claude-skills-implement-skill-md-ends: `.claude/skills/implement/SKILL.md` ends the workflow with one block per milestone just implemented. The block names the milestone as `v<N>.M<id>`, lists at most five shell commands that show the new behavior, and names the spec path and the test or script path to open next. It does not pad the list to five. It does not mark the milestone done.
+- [x] happy-skill-still-says-milestone-marked-status: The same skill still says the milestone is marked `(Status: ✅ DONE)` only after the user confirms.
+- [x] sad-test-search-skill-file-start-claude: The test is a search of that skill file. It does not start Claude.
 
 **Implementation Details:**
 

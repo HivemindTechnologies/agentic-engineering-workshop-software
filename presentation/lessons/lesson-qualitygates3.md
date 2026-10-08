@@ -1,18 +1,10 @@
 # 🏝️ Quality Gates 3
 
-**Have the specs being checked deterministically.** For now the specs are structured by the mercy of the llm gods and their attention span, or our ability to not specify contradictory requirements or too large gaps. Lets add a new quality gate that checks the structure of the specs to increase familiarity across team members for greater communication. We keep using the old spec and will use the spec check with the altered skills to bring it into alignment with the new structure.
+**Check the specs deterministically.** So far a spec's structure depends on the model's attention, and on us not writing contradictory requirements or leaving large gaps. A new quality gate checks the structure, so every team member reads specs of the same shape. The old spec stays; the gate and the updated skills bring it into the new structure.
 
 <!-- journey: quality-gates-3 -->
 <!-- backing-lesson: quality-gates-3 -->
 <!-- steckbrief:generated -->
-
-**Last run**
-
-- Minimum Runtime: 03:56
-- Last Token Usage: 2148.2k
-- Results: `workshop/results/quality-gates-3/2026-09-30-03-19-22`
-- Material: `workshop/material/quality-gates-3/`
-- develop: `develop/`
 
 <!-- hand:begin -->
 <!-- Optional hand edits between these markers survive `presentation-bridge`

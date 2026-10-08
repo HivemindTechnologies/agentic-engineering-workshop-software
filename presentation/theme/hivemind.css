@@ -166,6 +166,9 @@ html.reveal-print .reveal .slides section.title-slide {
 }
 .reveal li { margin-bottom: 0.3em; font-size: 0.5em; }
 .reveal li li { font-size: 0.7em; }
+/* A slide of text only (no image, table or code) has room to spare: the
+   default 0.5em leaves its bottom half empty. */
+.reveal .text-slide li, .reveal .text-slide p { font-size: 0.62em; }
 .reveal li code { color: var(--hivemind-red); }
 
 .reveal .highlight { color: var(--hivemind-red); font-weight: bold; }
@@ -176,7 +179,11 @@ html.reveal-print .reveal .slides section.title-slide {
 .two-column .column pre { margin-top: 0.4em; }
 .two-column .column pre code {
   font-size: 0.48em;
-  max-height: 380px;
+  /* Without it the code inherits the body's line height in px, about 2.5x its own
+     font size. 1.1 and 400px fit the longest worktree tree, Quality Gates 4's
+     30 lines, without a scrollbar and above the footer logo. */
+  line-height: 1.1;
+  max-height: 400px;
   padding: 0.4em 0.6em;
 }
 /* Reproduce path under a TOC column — stay inside the column width. */
@@ -250,6 +257,9 @@ html.reveal-print .reveal .slides section.title-slide {
 .hljs-type, .hljs-class .hljs-title, .hljs-built_in { color: var(--accent-cyan); }
 .hljs-attr, .hljs-tag, .hljs-name { color: var(--hivemind-red); }
 .hljs-meta { color: var(--hivemind-medium-gray); }
+/* Braces, commas and colons: reveal-md's bundled highlight theme greys them
+   almost to the background, so a JSON block reads as loose words. */
+.reveal pre code .hljs-punctuation { color: var(--hivemind-dark-gray); }
 
 /* === Blockquote === */
 .reveal blockquote {
@@ -280,8 +290,20 @@ html.reveal-print .reveal .slides section.title-slide {
    then puts the heading+image+credit group in the middle of the slide. */
 .reveal img { display: block; max-height: 400px; max-width: 100%; margin: 0 auto; border: none; box-shadow: none; }
 
-/* === Slide numbers === */
-.reveal .slide-number { right: 80px; bottom: 10px; color: var(--hivemind-red); font-weight: bold; font-size: 0.9em; z-index: 10; }
+/* === Slide numbers (bottom-left; size matches .presentation-title) === */
+.reveal .slide-number {
+  left: 1rem;
+  right: auto;
+  bottom: 1rem;
+  color: var(--hivemind-red);
+  font-family: 'GT Pressura', 'Courier New', Courier, monospace;
+  font-weight: bold;
+  font-size: 0.9rem;
+  line-height: 1;
+  background: transparent;
+  padding: 0;
+  z-index: 10;
+}
 
 /* === Footer brand (added by hivemind.js) === */
 .reveal .footer-brand {
@@ -293,16 +315,110 @@ html.reveal-print .reveal .slides section.title-slide {
 }
 .reveal .footer-brand img { height: 28px; width: auto; }
 
-/* === Top-right deck label (added by hivemind.js) === */
+/* === Deck title in footer (M3a: moved off top-right for progress chrome) === */
 .reveal .presentation-title {
   position: fixed;
-  top: 1rem;
+  bottom: 1rem;
   right: 1rem;
   font-family: 'GT Pressura', 'Courier New', Courier, monospace;
   font-size: 0.9rem;
   color: var(--hivemind-medium-gray);
   z-index: 10;
 }
+
+/* Nav arrows: scale the whole diamond (keep relative layout) and lift it
+   above the footer title. Keyboard is the main control. */
+.reveal .controls {
+  bottom: 2.75rem;
+  right: 0.75rem;
+  transform: scale(0.55);
+  transform-origin: bottom right;
+}
+
+/* === Section progress chrome (outer.v24.M3a–c; M3c layout) === */
+.reveal .deck-progress {
+  position: fixed;
+  top: 0.85rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  z-index: 20;
+  font-family: 'GT Pressura', 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  color: var(--hivemind-medium-gray);
+  pointer-events: none;
+}
+.reveal .deck-progress.is-hidden { display: none; }
+.reveal .deck-progress-index {
+  flex: 0 0 auto;
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hivemind-red);
+  font-weight: bold;
+}
+.reveal .deck-progress-bar {
+  flex: 1 1 auto;
+  position: relative;
+  height: 0.65rem;
+}
+/* Static full-width dashed underlay — never resized, so dashes do not crawl. */
+.reveal .deck-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  margin-top: -0.5px;
+  border-top: 1px dashed var(--hivemind-medium-gray);
+  opacity: 0.55;
+}
+/* Slightly thicker solid cover hides the dashes under elapsed progress. */
+.reveal .deck-progress-elapsed {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--accent-cyan, #00c5db);
+  z-index: 1;
+}
+.reveal .deck-progress-dots {
+  position: absolute;
+  inset: 0;
+}
+.reveal .deck-progress-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-cyan, #00c5db);
+  background: #fff;
+  box-sizing: border-box;
+}
+.reveal .deck-progress-dot.is-elapsed,
+.reveal .deck-progress-dot.is-current {
+  border-color: var(--accent-cyan, #00c5db);
+  background: var(--accent-cyan, #00c5db);
+}
+.reveal .deck-progress-dot.is-remain {
+  border-color: var(--hivemind-medium-gray);
+  background: #fff;
+}
+.reveal .deck-progress-next {
+  flex: 0 0 auto;
+  max-width: 28%;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--hivemind-medium-gray);
+}
+html.reveal-print .reveal .deck-progress { display: none; }
 
 /* === Mermaid === */
 .mermaid { background: transparent; }
@@ -347,9 +463,17 @@ html.reveal-print .reveal .slides section.title-slide {
 .title-slide .subtitle { font-size: 1.6rem; color: #666; font-weight: normal; }
 .title-slide .meta { font-size: 1.1rem; color: #888; font-weight: normal; margin-top: 1.5rem; }
 
-/* A part's opening slide, rendered by build-deck: one column per block, each as
-   wide as its grey block label so a long label never wraps; one lesson per line. */
-.reveal .agenda { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: 0 64px; margin-top: 0.4em; }
+/* A part's opening slide, rendered by build-deck: one column per block, one lesson
+   per line. A column is as wide as its grey block label while the slide has room;
+   when it has none (Part 2's four long labels), `auto` shrinks columns and the long
+   labels wrap. `start` keeps spare room out of the columns. */
+.reveal .agenda { display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: start; gap: 0 64px; margin-top: 0.4em; }
+/* A wrapped label is taller than its neighbours. A shared label row (subgrid), with
+   each label at its bottom, keeps every column's first lesson on one line. The
+   closing `journeys` grid stacks several blocks per column and keeps plain flow. */
+.reveal .agenda:not(.journeys) { grid-template-rows: auto auto; }
+.reveal .agenda:not(.journeys) .agenda-col { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.reveal .agenda:not(.journeys) .agenda-block { align-self: end; }
 .reveal .agenda .agenda-block {
   font-size: 0.48em; text-transform: uppercase; letter-spacing: 0.08em;
   color: var(--hivemind-medium-gray); margin: 0 0 0.15em;
@@ -380,9 +504,22 @@ html.reveal-print .reveal .slides section.title-slide {
 .reveal .plugin-row > div { flex: 1; }
 .reveal .plugin-row p { margin: 0 0 0.3em; }
 .reveal img.plugin-logo { height: 100px; width: 100px; object-fit: contain; margin: 0; }
-/* A block divider sits inside a part. */
-.reveal .block-slide h2 { font-size: 2.1rem; }
+/* A block divider opens a block: its title at title size over the part's agenda,
+   so the room sees where it is. The part's first divider also names the part. */
+.reveal .slides section.block-slide { text-align: center; }
+.reveal .block-slide h2 { font-size: 3rem; margin-top: 1em; }
 .reveal .block-slide .part-topics { font-size: 1.2rem; color: #666; }
+.reveal .block-slide .part-kicker { font-size: 1.1rem; color: var(--hivemind-medium-gray); margin-bottom: 0; }
+/* Divider slides centre the agenda; its names stay left-aligned. */
+.reveal .block-slide .agenda { justify-content: center; text-align: left; margin-top: 1em; }
+/* A break slide holds only its title over one large coffee cup. */
+.reveal .slides section.break-slide { text-align: center; }
+.reveal .break-slide h2 { font-size: 3rem; margin-top: 1em; }
+.reveal .break-slide .break-icon { font-size: 8rem; line-height: 1; margin-top: 0.3em; }
+/* Where are we: taught lessons and finished blocks pale, the current block green.
+   Pale, not medium grey: medium grey is too close to the body text to read as done. */
+.reveal .agenda li.done, .reveal .agenda-col.done .agenda-block { color: #b0b0b0; }
+.reveal .agenda-col.current .agenda-block { color: var(--hivemind-green-dark); font-weight: bold; }
 
 /* Closing slide, hand-written in each spine: the agenda grid again, each lesson
    as the habit it replaces (struck through, grey) followed by its replacement. */
@@ -390,3 +527,54 @@ html.reveal-print .reveal .slides section.title-slide {
 .reveal .journeys s { color: var(--hivemind-medium-gray); }
 /* A column holding a second block needs air above that block's label. */
 .reveal .journeys ul + .agenda-block { margin-top: 0.6em; }
+/* Part 2's closing grid holds four full columns, one per block, and each column
+   is as wide as its longest line, so at full size it runs past the slide's right border. */
+.reveal .journeys.four-full { font-size: 0.66em; gap: 0 32px; }
+/* Without nowrap the grid shrinks the columns to fit and breaks pairs like
+   "Spec and plan" over two lines. */
+.reveal .journeys.four-full li, .reveal .journeys.four-full .agenda-block { white-space: nowrap; }
+
+/* Part 2's timetable, hand-written in its spine: Part 1 as one grey line, then
+   today's slots as stops on a vertical rail, a ☕ between each two. The rail is
+   the list's left border; each stop puts a dot on it, each cup sits on it. */
+.reveal .timetable { font-size: 0.6em; margin-top: 0.2em; }
+.reveal .timetable .tt-known { font-size: 0.75em; color: #b0b0b0; margin: 0 0 0.8em; }
+.reveal .timetable .tt-today {
+  font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--hivemind-green-dark); font-weight: bold; margin: 0 0 0.3em;
+}
+.reveal .timetable .tt-rail {
+  list-style: none; margin: 0 0 0 0.5em; padding: 0;
+  border-left: 4px solid var(--hivemind-green-dark);
+}
+/* `.reveal li` shrinks list items to 0.5em; the rail sets its own size. */
+.reveal .timetable .tt-rail li { position: relative; font-size: 0.8em; margin: 0; padding-left: 1.2em; line-height: 1.3; }
+.reveal .timetable .tt-stop::before {
+  content: ""; position: absolute; left: calc(-0.4em - 2px); top: 0.25em; width: 0.8em; height: 0.8em;
+  border-radius: 50%; background: #fff; border: 4px solid var(--hivemind-green-dark); box-sizing: border-box;
+}
+.reveal .timetable .tt-stop span { display: block; color: var(--hivemind-medium-gray); font-size: 0.85em; }
+.reveal .timetable .tt-rail .tt-break { font-size: 0.8em; color: #b0b0b0; padding-top: 0.4em; padding-bottom: 0.4em; }
+.reveal .timetable .tt-legend { font-size: 0.8em; color: var(--hivemind-medium-gray); margin-top: 1em; }
+
+/* === Quote slide === */
+/* A slide that holds one quote and its author, nothing else: the quote fills
+   the slide, without the grey box a quoted prompt gets. */
+.reveal .quote-slide blockquote {
+  border-left: none;
+  background: none;
+  box-shadow: none;
+  width: 85%;
+  margin: 1.5em auto 0.6em;
+  text-align: center;
+}
+.reveal .quote-slide blockquote p { font-size: 1.1em; line-height: 1.35; color: var(--hivemind-dark-gray); }
+.reveal .quote-slide blockquote::before {
+  content: "\201C";
+  display: block;
+  font-size: 4em;
+  line-height: 0.6;
+  color: var(--hivemind-red);
+  font-style: normal;
+}
+.reveal .quote-slide .quote-author { text-align: center; font-size: 0.6em; }

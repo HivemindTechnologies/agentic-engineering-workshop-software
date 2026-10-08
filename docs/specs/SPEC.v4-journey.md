@@ -8,9 +8,9 @@
 
 **Acceptance Criteria:**
 
-- [x] Until v6, `just validate` re-prepares, simulates, and judges only `refine-1`, `refine-1a`, and `refine-2`, with at least two runs each, and stops on the first `FAIL`. v6.M1 is the later command: one named lesson, or every lesson, one line each.
-- [x] A run of `runs=1` fails before Claude starts.
-- [x] Result trees from before the cutoff written by that command stay on disk and are not judged. See v3.M2.
+- [x] sad-until-v6-validate-re-prepares-simulates: Until v6, `just validate` re-prepares, simulates, and judges only `refine-1`, `refine-1a`, and `refine-2`, with at least two runs each, and stops on the first `FAIL`. v6.M1 is the later command: one named lesson, or every lesson, one line each.
+- [x] sad-run-runs-fails-claude-starts: A run of `runs=1` fails before Claude starts.
+- [x] happy-result-trees-cutoff-written-command-stay: Result trees from before the cutoff written by that command stay on disk and are not judged. See v3.M2.
 
 ## M2: Validate through implement-1 (Status: ✅ DONE)
 
@@ -18,9 +18,9 @@ The lessons already written after the baseline are checked with the same harness
 
 **Acceptance Criteria:**
 
-- [x] `refine-3`, `refine-4`, `refine-5`, `refine-6`, and `implement-1` each have a `JUDGE.md` and an expected path before a validate run includes that lesson.
-- [x] The judge for an implement lesson checks the acceptance criteria of the milestone the prompt names.
-- [x] A lesson is added to `just validate` only after the two before it pass under their current cutoff.
+- [x] happy-refine-refine-refine-refine-implement-judge: `refine-3`, `refine-4`, `refine-5`, `refine-6`, and `implement-1` each have a `JUDGE.md` and an expected path before a validate run includes that lesson.
+- [x] happy-judge-implement-lesson-checks-acceptance-criteria: The judge for an implement lesson checks the acceptance criteria of the milestone the prompt names.
+- [x] happy-lesson-added-validate-two-pass-current: A lesson is added to `just validate` only after the two before it pass under their current cutoff.
 
 **Implementation Details:**
 
@@ -34,10 +34,10 @@ The lessons already written after the baseline are checked with the same harness
 
 **Acceptance Criteria:**
 
-- [x] `workshop/JOURNEY.md` gains `implement-2` and, immediately after it, `quality-gate-1`.
-- [x] `implement-2` is the first lesson whose expected result includes a failing-then-passing test for those two milestones.
-- [x] `quality-gate-1` installs a local pre-commit hook that runs `just check`. The lesson text names the hook when the lesson is written, not before.
-- [x] GitHub Actions is a later change to that same `just check` gate, not a file this lesson creates.
+- [x] happy-workshop-journey-md-gains-implement-immediately: `workshop/JOURNEY.md` gains `implement-2` and, immediately after it, `quality-gate-1`.
+- [x] sad-implement-first-lesson-whose-expected-result: `implement-2` is the first lesson whose expected result includes a failing-then-passing test for those two milestones.
+- [x] happy-quality-gate-installs-local-pre-commit: `quality-gate-1` installs a local pre-commit hook that runs `just check`. The lesson text names the hook when the lesson is written, not before.
+- [x] happy-github-actions-later-change-check-gate: GitHub Actions is a later change to that same `just check` gate, not a file this lesson creates.
 
 ## M4: Commands become skills, then the checker (Status: ✅ DONE)
 
@@ -45,7 +45,7 @@ The participant's `refine` and `implement` commands become skills. `quality-gate
 
 **Acceptance Criteria:**
 
-- [x] `quality-gate-2` follows the skill lessons. It runs the one Python spec-check added to this repository, on the specs in the result trees.
-- [x] The script is on `PATH` inside the existing dev shell. The flake gains Python 3 for that script and does not gain a second flake.
-- [x] A result tree stamped before `quality-gate-2` is not rewritten to satisfy the checker.
-- [x] The Scala application does not depend on the script.
+- [x] happy-quality-gate-follows-skill-lessons-runs: `quality-gate-2` follows the skill lessons. It runs the one Python spec-check added to this repository, on the specs in the result trees.
+- [x] sad-script-path-inside-existing-dev-shell: The script is on `PATH` inside the existing dev shell. The flake gains Python 3 for that script and does not gain a second flake.
+- [x] happy-result-tree-stamped-quality-gate-rewritten: A result tree stamped before `quality-gate-2` is not rewritten to satisfy the checker.
+- [x] sad-scala-application-depend-script: The Scala application does not depend on the script.

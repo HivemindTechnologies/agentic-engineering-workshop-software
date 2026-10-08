@@ -1,0 +1,25 @@
+# Accepted high/critical yarn audit package names for the vendored Backstage POC.
+# One package name per line. Lines starting with # are comments.
+# Cleared criticals (vm2, websocket-driver, handlebars, shell-quote, tar, …) via
+# Yarn resolutions in backstage-app/package.json. Remaining highs are transitive
+# pins that still report under yarn npm audit without a Backstage major upgrade.
+# Upstream pin: see third_party/backstage-poc/VENDOR.md (same SHA as before; refresh
+# did not help). Revisit when HivemindTechnologies/backstage-poc moves forward.
+adm-zip
+brace-expansion
+braces
+browserslist
+fast-uri
+flatted
+http-cache-semantics
+ip-address
+js-yaml
+minimatch
+nanoid
+node-forge
+path-to-regexp
+picomatch
+postcss
+svgo
+tmp
+undici

@@ -1,0 +1,4 @@
+{
+  "prod": ["acme", "globex"],
+  "staging": ["contoso", "initech"]
+}

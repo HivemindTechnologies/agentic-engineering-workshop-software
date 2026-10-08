@@ -1,0 +1,7 @@
+site_name: products-gold-topic
+site_description: Gold product stream consumed by ecommerce services (Kafka)
+docs_dir: docs
+nav:
+  - Home: index.md
+plugins:
+  - techdocs-core

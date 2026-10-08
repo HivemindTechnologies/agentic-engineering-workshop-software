@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform-team
+  description: Platform engineering team owning the ecommerce demo stack
+spec:
+  type: team
+  children: []

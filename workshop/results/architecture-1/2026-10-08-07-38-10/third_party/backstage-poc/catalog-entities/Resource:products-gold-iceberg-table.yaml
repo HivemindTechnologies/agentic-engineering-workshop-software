@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: products-gold-iceberg-table
+  description: Gold product table consumed by ecommerce services (Iceberg)
+  annotations:
+    backstage.io/edit-url: https://github.com/HivemindTechnologies/backstage-poc/edit/main/catalog-entities/docs/products-gold-iceberg-table/docs/index.md
+    demo.example.com/view-source: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/products-gold-iceberg-table
+    backstage.io/techdocs-ref: dir:./docs/products-gold-iceberg-table
+    demo.example.com/medallion-layer: gold
+    demo.example.com/table.pattern: '{env}.products_gold_{tenantId}'
+  links:
+    - url: https://github.com/HivemindTechnologies/backstage-poc/tree/main/catalog-entities/docs/products-gold-iceberg-table
+      title: Source (GitHub stand-in)
+      icon: github
+spec:
+  type: iceberg-table
+  owner: platform-team
+  system: data-lake
+

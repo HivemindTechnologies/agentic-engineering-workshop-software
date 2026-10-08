@@ -1,0 +1,7 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: ecommerce-platform
+  description: Demo multi-tenant ecommerce platform
+spec:
+  owner: platform-team

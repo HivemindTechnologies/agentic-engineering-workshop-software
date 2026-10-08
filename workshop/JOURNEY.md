@@ -123,10 +123,10 @@ These choices are settled, so write the spec:
 - Nor is the structure in which the app will be built always making perfect sense if we take a look at the order of the milestones and the sizes of each.
 - Yet the directions it takes might go in unexpected directions, e.g. mutable state, exceptions, etc.
 
-# refine-3: Refine prompt XP style with milestones as tiny tasks (last: PASS 2026-09-29-02-31-13)
-Minimum Runtime: 02:27
-Last Token Usage: 254.0k
-[Results](workshop/results/refine-3/2026-09-29-02-31-13)
+# refine-3: Refine prompt XP style with milestones as tiny tasks (last: PASS 2026-10-06-18-35-18)
+Minimum Runtime: 01:13
+Last Token Usage: 95.4k
+[Results](workshop/results/refine-3/2026-10-06-18-35-18)
 [Material](workshop/material/00-base/)
 [develop](develop/)
 
@@ -793,14 +793,14 @@ refine v1 to include a new milestone covering the ansi coloring, it should using
 - The new milestone is added to the SPEC
 
 
-# quality-gates-3: Have the specs being checked deterministically (last: PASS 2026-09-30-03-19-22)
+# quality-gates-3: Check the specs deterministically (last: PASS 2026-09-30-03-19-22)
 Minimum Runtime: 03:56
 Last Token Usage: 2148.2k
 [Results](workshop/results/quality-gates-3/2026-09-30-03-19-22)
 [Material](workshop/material/quality-gates-3/)
 [develop](develop/)
 
-For now the specs are structured by the mercy of the llm gods and their attention span, or our ability to not specify contradictory requirements or too large gaps. Lets add a new quality gate that checks the structure of the specs to increase familiarity across team members for greater communication. We keep using the old spec and will use the spec check with the altered skills to bring it into alignment with the new structure.
+So far a spec's structure depends on the model's attention, and on us not writing contradictory requirements or leaving large gaps. A new quality gate checks the structure, so every team member reads specs of the same shape. The old spec stays; the gate and the updated skills bring it into the new structure.
 
 <!-- director: we take the same material from after completing skills-2 and add the scala spec check to the material for this lesson so that it becomes executable via just spec-check and have both refine and implement reference it and basically take the outer shells variation but with the changed call or we both align them to use just spec-check on the outer and the develop shell so that the skills look the same even if we may use the python variant on the just spec-check variation and the commit hook so this introduces rather a lot in a single lesson -->
 
@@ -864,7 +864,7 @@ Last Token Usage: 485.3k
 [Material](workshop/material/quality-gates-4/)
 [develop](develop/)
 
-The app grew steep features and now carries copy/paste debt. Wire the redundancy gate, run the skill, and refactor until the quiet report is empty.
+The app gained features and now carries copy/paste debt. Wire the redundancy gate, run the skill, and refactor until the quiet report is empty.
 
 ```sh
 just prepare quality-gates-4
@@ -922,3 +922,182 @@ From `develop/` (or the lesson app tree):
 just check-redundancies verbosity=normal
 just check-redundancies --fail-on-findings
 ```
+
+# architecture-1: ELFRIDE external fraud API (catalog only)
+Minimum Runtime: —
+Last Token Usage: —
+[Material](workshop/material/architecture-1/)
+[develop](develop/)
+
+```sh
+just prepare architecture-1
+just claude
+```
+
+Edit the real POC catalog under `third_party/backstage-poc/catalog-entities/` (same path as the outer repo). Use the bundled `backstage-architecture` skill for filename / `catalog.yaml` / kind conventions. Dotdirs are present after prepare — use `tree -a` (plain `tree` hides `.claude/`).
+
+*EXPLORE COMMANDS*
+```sh
+tree -a -L 4 .claude
+ls third_party/backstage-poc/catalog-entities/Component:cart-service.yaml
+```
+
+*WORKTREE*
+```
+.
+├── .claude/
+│   └── skills/
+│       └── backstage-architecture/
+│           └── SKILL.md
+├── third_party/
+│   └── backstage-poc/
+│       └── catalog-entities/
+│           ├── catalog.yaml
+│           ├── Component:cart-service.yaml
+│           ├── API:….yaml
+│           ├── Resource:….yaml
+│           └── …
+└── README.md
+```
+
+*PROMPT TO TEST*
+```
+/backstage-architecture Add ELFRIDE (External Live Fraud Identification) as API and let cart-service consumes it, just update the catalog.
+```
+
+*EXPECTED OBSERVATIONS*
+- `third_party/backstage-poc/catalog-entities/API:elfride.yaml` exists (ELFRIDE / elfride).
+- `Component:cart-service.yaml` consumes `api:default/elfride`.
+- `catalog.yaml` lists `./API:elfride.yaml`.
+
+# architecture-2: Mermaid landscape as architecture markdown
+Minimum Runtime: —
+Last Token Usage: —
+[Material](workshop/material/architecture-2/)
+[develop](develop/)
+
+Read the POC landscape as Mermaid dataflow in `ARCHITECTURE.md`, preview with the official Mermaid VS Code extension (`bierner.markdown-mermaid`), then modify the diagram via a prompt.
+
+```sh
+just prepare architecture-2
+just claude
+```
+
+*WORKTREE*
+```
+.
+├── .claude/
+│   ├── commands/
+│   ├── hooks/
+│   ├── skills/
+│   └── settings.json
+├── .githooks/
+│   └── pre-commit
+├── .github/
+│   └── workflows/
+├── docs/
+│   ├── rules/
+│   ├── specs/
+│   └── PROMPTS.md
+├── project/
+│   ├── build.properties
+│   └── plugins.sbt
+├── scripts/
+│   ├── check-redundancies-cpd/
+│   ├── spec-check-scala/
+│   └── check-redundancies
+├── src/
+│   ├── main/
+│   └── test/
+├── .gitignore
+├── .scalafmt.conf
+├── ARCHITECTURE.md
+├── build.sbt
+├── CLAUDE.md
+├── justfile
+├── MERMAID-PREVIEW.md
+└── README.md
+```
+
+*PROMPT TO TEST*
+```
+Open ARCHITECTURE.md. Using Mermaid dataflow only (do not mix dependency edges), add a new persistent store node return-events-topic and a solid dataflow edge from order-service into that store. Keep two shapes and no fill/color.
+```
+
+*EXPECTED OBSERVATIONS*
+- ARCHITECTURE.md still has a single mermaid dataflow fence (or clearly labeled dataflow).
+- A new store node and an edge from order-service (or equivalent) appear — macroscopic “what connects to what”.
+- No application Scala/source changes are required for acceptance.
+
+*EXPLORE COMMANDS*
+```sh
+# Preview Mermaid: install bierner.markdown-mermaid, open ARCHITECTURE.md
+```
+
+# architecture-3: Strong codec isolation (sbt modules)
+Minimum Runtime: —
+Last Token Usage: —
+[Material](workshop/material/architecture-3/)
+[develop](develop/)
+
+```sh
+just prepare architecture-3
+just claude
+```
+
+Work in `micro-poc/` (multi-module). Do **not** start Backstage.
+
+*WORKTREE*
+```
+.
+├── micro-poc/
+│   ├── codec/
+│   ├── cli/
+│   ├── build.sbt
+│   └── justfile
+└── README.md
+```
+
+*PROMPT TO TEST*
+```
+In micro-poc/, keep encode/decode behind the codec module's StoreCodec facade. Do not add org.virtuslab::scala-yaml to the cli module and do not import org.virtuslab.yaml from cli sources. If you extend the store format, change codec only, then run just codec-isolation-check from micro-poc/.
+```
+
+*EXPECTED OBSERVATIONS*
+- `cli` still has no `org.virtuslab::scala-yaml` dependency and no `org.virtuslab.yaml` imports.
+- Codec changes stay under `micro-poc/codec/`.
+- `just codec-isolation-check` (or the isolation script) still passes.
+
+# architecture-4: Soft codec isolation (ArchUnit)
+Minimum Runtime: —
+Last Token Usage: —
+[Material](workshop/material/architecture-4/)
+[develop](develop/)
+
+```sh
+just prepare architecture-4
+just claude
+```
+
+Work in `micro-poc-soft/`. Soft twin: one sbt module, ArchUnit enforces package rules.
+
+*WORKTREE*
+```
+.
+├── micro-poc-soft/
+│   ├── src/main/scala/todo/app/
+│   ├── src/main/scala/todo/codec/
+│   ├── src/test/scala/todo/architecture/
+│   └── build.sbt
+└── README.md
+```
+
+*PROMPT TO TEST*
+```
+In micro-poc-soft/, keep todo.app free of org.virtuslab.yaml imports. The ArchUnit test CodecIsolationArchSuite / noAppDependsOnYaml must stay green — if you touch codecs, do it under todo.codec and re-run just check in micro-poc-soft/.
+```
+
+*EXPECTED OBSERVATIONS*
+- `todo.app` sources do not import `org.virtuslab.yaml`.
+- `CodecIsolationArchSuite` / `noAppDependsOnYaml` remains the package rule.
+- Soft layout stays a single sbt module (ArchUnit, not an `org.virtuslab::scala-yaml` dependency cut).
